@@ -14,7 +14,7 @@ English · [简体中文](README.zh-CN.md)
 ## Why GoHarness?
 
 - **Composable plugins.** [gocordis](internal-deps/gocordis) manages dependency injection, events and plugin lifecycles. [cordis.yml](cordis.yml) selects and connects model, tool and session services. To add a new Go plugin, register it and rebuild.
-- **The full agent workflow in either client.** Start with `/plan`, delegate work to subagents and extend the toolset with skills and MCP. Context compaction keeps long sessions going. Close one client and resume the same session in the other.
+- **The full agent workflow in either client.** Start with `/plan`, delegate work to subagents and extend the toolset with skills and MCP. Context compaction keeps long sessions going. Quit one client and resume the same session in the other.
 - **Low memory use and one binary per client.** Each executable bundles the core and its plugins. Local sessions run the UI and host in one process, without a separate server, browser or Node.js runtime. The Windows ZIP includes both executables and the `ghostty-vt.dll` library required by the Desktop terminal.
 
 The [1:1 mapping](docs/migration.md) covers plugin boundaries, service interfaces and event contracts. See the [plugin port manifest](docs/plugin-port-manifest.md) for details. This repository includes the Go server and API and omits the upstream browser frontend. Delivery validation is still pending for Linux, macOS and Windows ARM64.
@@ -31,7 +31,7 @@ To build from source, install Go 1.27.3 and run this in PowerShell 7 from the so
 
 1. Open `GoHarness/GoHarness-Desktop.exe` inside the output folder. Or run `GoHarness/go-harness.exe` from your project in Windows Terminal. Keep the entire GoHarness folder together, including ghostty-vt.dll.
 2. Choose **连接模型** in Desktop or type `/connect` in the TUI. For official DeepSeek enter your API key. For an OpenAI-compatible service enter the API base (e.g. `https://example.com/v1`), key and model ID. Trusted local endpoints can use anonymous access.
-3. Save as default and ask about a project file. The optional connection test may incur charges. Close one client before using the other with the same data directory.
+3. Save as default and ask about a project file. The optional connection test may incur charges. Quit one client before using the other with the same data directory. In Desktop builds with a tray icon, closing the window hides it. Choose **Quit GoHarness** from the tray to exit.
 
 [First session and troubleshooting](docs/getting-started.md) · [Desktop](desktop/README.md) · [CLI shortcuts](docs/tui.md)
 

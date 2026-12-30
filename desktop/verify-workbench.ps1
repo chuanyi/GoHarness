@@ -33,6 +33,7 @@ $config = Join-Path $probe 'desktop-test.yml'
 '@ | Set-Content -LiteralPath $config -Encoding utf8
 
 $env:MYGO_GPU = '0'
+$env:MYGO_LOCALE = 'zh-CN' # This fixture addresses controls by their Chinese labels.
 $env:MYGO_AUTOMATION_SESSION = Split-Path -Leaf $probe
 $samples = [System.Collections.Generic.List[object]]::new()
 $checks = [System.Collections.Generic.List[string]]::new()
@@ -104,12 +105,16 @@ function OpenApp([string]$socketName) {
 
 function CloseApp {
     if ($app -and !$app.HasExited) {
-        $app.Refresh()
-        $null = $app.CloseMainWindow()
-        if (!$app.WaitForExit(2000)) {
-            $app.Refresh()
-            $null = $app.CloseMainWindow()
-            if (!$app.WaitForExit(8000)) { throw "Desktop did not close (PID $($app.Id))" }
+        # Closing the window hides it to the tray. Quit via the File menu
+        # so persistence finishes before the next fixture opens the same home.
+        try {
+            & $AutomationExe key Escape | Out-Null
+            Press '^\s*(@e\d+) \[menuButton\] "文件菜单"'
+            $quit = (UI '^\s*(@e\d+) \[menuItem\] "退出 GoHarness"').Groups[1].Value
+            & $AutomationExe press $quit | Out-Null
+            if (!$app.WaitForExit(10000)) { throw "Desktop did not quit (PID $($app.Id))" }
+        } finally {
+            if (!$app.HasExited) { $app.Kill() }
         }
     }
 }

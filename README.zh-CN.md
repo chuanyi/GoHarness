@@ -14,7 +14,7 @@
 ## 为什么用 GoHarness
 
 - **插件可组合。** [gocordis](internal-deps/gocordis) 管理依赖注入、事件和插件生命周期。[cordis.yml](cordis.yml) 决定如何组合模型、工具和会话服务。新增 Go 插件时，注册后重新编译即可。
-- **两端共用完整的智能体工作流。** 用 `/plan` 制订方案，让子智能体分担任务，通过 Skills 和 MCP 扩展工具。长会话支持上下文压缩和历史恢复。关闭一端后，可以在另一端继续同一会话。
+- **两端共用完整的智能体工作流。** 用 `/plan` 制订方案，让子智能体分担任务，通过 Skills 和 MCP 扩展工具。长会话支持上下文压缩和历史恢复。退出一端后，可以在另一端继续同一会话。
 - **低内存占用，单端单二进制。** 每个客户端都把内核和插件编进自己的可执行文件。本地运行时，界面和内核在同一进程内通信，无需另启服务、浏览器或 Node.js。Windows 便携包同时提供两个 EXE，桌面内置终端另需随包提供的 `ghostty-vt.dll`。
 
 这里的 [1:1 移植](docs/migration.md) 指插件划分、服务接口和事件契约。可查阅[插件对照表](docs/plugin-port-manifest.md)。仓库包含 Go 服务端和 API，未随附上游浏览器前端。Linux、macOS 和 Windows ARM64 尚未完成交付验证。
@@ -31,7 +31,7 @@ Windows 预览包未签名。请先[核对 ZIP 的 SHA-256](docs/building.md#ver
 
 1. 在生成目录中双击 `GoHarness/GoHarness-Desktop.exe`，或在项目目录用 Windows Terminal 运行 `GoHarness/go-harness.exe`。请保留整个 GoHarness 目录，包括 ghostty-vt.dll。
 2. 桌面开始页点「连接模型」，TUI 中输入 `/connect`。DeepSeek 官方只填 API Key。OpenAI 兼容服务填 API 基址（如 `https://example.com/v1`）、Key 和模型 ID。可信的本地服务可选免认证。
-3. 点「保存并设为默认」，试着询问项目中的一个文件。「测试连接」可选且可能收费。双端共享数据目录，切换前先关闭另一端。
+3. 点「保存并设为默认」，试着询问项目中的一个文件。「测试连接」可选且可能收费。双端共享数据目录，切换前先退出另一端。桌面版显示托盘图标时，关闭窗口只会隐藏它，请右键托盘图标选择「退出 GoHarness」。
 
 [首次使用与排错](docs/getting-started.md) · [桌面操作](desktop/README.md) · [终端快捷键](docs/tui.md)
 

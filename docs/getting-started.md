@@ -29,7 +29,7 @@ GoHarness/
 
 ## Sessions and storage / 会话与数据
 
-Desktop, local TUI, ACP, serve and other local commands share the user’s `.go-harness` folder. Only one process may manage it at once. Exit before switching clients. To run concurrently set a different `GOHARNESS_HOME` per process (Desktop also accepts `-home`). Separate homes have separate settings, credentials and history. Leave `.goharness.lock` in place. A remote `tui -attach` uses the running server. Configure the model on that host.
+Desktop, local TUI, ACP, serve and other local commands share the user’s `.go-harness` folder. Only one process may manage it at once. Exit before switching clients. If Desktop is running in the system tray, right-click its icon and choose **Quit GoHarness**. Closing the window only hides it while the tray is available. To run concurrently set a different `GOHARNESS_HOME` per process (Desktop also accepts `-home`). Separate homes have separate settings, credentials and history. Leave `.goharness.lock` in place. A remote `tui -attach` uses the running server. Configure the model on that host.
 
 共享默认只影响跟随默认的会话。历史会话如已固定模型，仍沿用原选择。桌面输入区的模型菜单或 CLI `/model` 可恢复共享默认。CLI 选择模型会固定当前会话并尝试更新默认。用 `go-harness tui -continue` 续聊当前项目最近的会话，或用 `go-harness tui -resume <id>` 指定历史会话。
 
