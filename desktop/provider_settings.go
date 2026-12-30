@@ -64,11 +64,13 @@ func (a *desktop) renderProviderDirectory(c *ui.Context, p *settingsPanel) {
 	if ns == nil {
 		return
 	}
-	ui.Text(c, tr("兼容 API 提供方")).FontWeight(650)
-	if ui.Button(c, tr("添加模型提供方")).Disabled(p.busy || !p.writable).Clicked() {
-		p.providerEdit = makeProviderForm(ns, "")
-		p.note, p.success = "", ""
-	}
+	ui.Box(c).FillWidth().Height(1).Margin(6, 0).Background(c.Theme().Border)
+	settingsHeading(c, tr("兼容 API 提供方"), func() {
+		if ui.Button(c, tr("添加模型提供方")).Disabled(p.busy || !p.writable).Clicked() {
+			p.providerEdit = makeProviderForm(ns, "")
+			p.note, p.success = "", ""
+		}
+	})
 	routes := configuredRoutes(ns)
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
@@ -76,10 +78,15 @@ func (a *desktop) renderProviderDirectory(c *ui.Context, p *settingsPanel) {
 	}
 	slices.Sort(ids)
 	for _, id := range ids {
-		if ghost(c.Key(id), tr("编辑提供方 ")+id).Disabled(p.busy || !p.writable).Clicked() {
-			p.providerEdit = makeProviderForm(ns, id)
-			p.note, p.success = "", ""
-		}
+		settingsItem(c.Key(id), func() {
+			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Column(c).Basis(0).MinWidth(0).Grow(1).Children(func() { settingsItemName(c, id) })
+				if ui.Button(c, tr("编辑")).Label(tr("编辑提供方 ") + id).Disabled(p.busy || !p.writable).Clicked() {
+					p.providerEdit = makeProviderForm(ns, id)
+					p.note, p.success = "", ""
+				}
+			})
+		})
 	}
 }
 
@@ -87,35 +94,41 @@ func (a *desktop) renderProviderForm(c *ui.Context, p *settingsPanel) {
 	f := p.providerEdit
 	ui.Text(c, tr("兼容 API 提供方")).FontWeight(650)
 	field := func(label, placeholder string, value *string, disabled bool) {
-		small(c, label)
-		ui.TextInput(c, value).Label(label).Placeholder(placeholder).FillWidth().Disabled(disabled || p.busy)
+		settingsField(c, label, func() {
+			ui.TextInput(c, value).Label(label).Placeholder(placeholder).FillWidth().Disabled(disabled || p.busy)
+		})
 	}
 	field(tr("提供方 ID"), tr("例如 local-api"), &f.id, f.existing)
 	field(tr("显示名称"), tr("可选"), &f.name, false)
 	field(tr("API 地址"), "https://example.com/v1", &f.endpoint, false)
-	ui.Select(c, &f.protocol, []string{"openai-completions", "openai-responses", "anthropic-messages"}).Label(tr("API 协议")).FillWidth().Disabled(p.busy)
+	settingsField(c, tr("API 协议"), func() {
+		ui.Select(c, &f.protocol, []string{"openai-completions", "openai-responses", "anthropic-messages"}).Label(tr("API 协议")).FillWidth().Disabled(p.busy)
+	})
 	field(tr("凭证引用名"), tr("可选，密钥值在凭证页管理"), &f.keyRef, false)
-	ui.TextArea(c, &f.modelIDs).Label(tr("模型 ID 列表")).Placeholder(tr("每行一个模型 ID")).Height(62).FillWidth().Disabled(p.busy)
-	ui.Row(c).Gap(6).Wrap().Children(func() {
+	settingsField(c, tr("模型 ID 列表"), func() {
+		ui.TextArea(c, &f.modelIDs).Label(tr("模型 ID 列表")).Placeholder(tr("每行一个模型 ID")).Height(62).FillWidth().Disabled(p.busy)
+	})
+	ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
 		if ui.Button(c, tr("返回模型设置")).Disabled(p.busy).Clicked() {
 			p.providerEdit = nil
 			p.note, p.success = "", ""
 		}
+		ui.Spacer(c)
 		if ui.Button(c, tr("发现模型")).Disabled(p.busy || !validModelEndpoint(f.endpoint)).Clicked() {
 			a.discoverProviderModels(p, f)
 		}
 		if ui.PrimaryButton(c, tr("保存提供方")).Disabled(p.busy || !validModelEndpoint(f.endpoint) || strings.TrimSpace(f.id) == "").Clicked() {
 			a.saveModelProvider(p, f, false)
 		}
-		if f.removable && f.id != p.catalog.Default.Provider {
-			if !f.confirmingDelete && ghost(c, tr("移除自定义配置")).Disabled(p.busy).Clicked() {
-				f.confirmingDelete = true
-			}
-			if f.confirmingDelete && ui.Button(c, tr("确认移除提供方配置")).Disabled(p.busy).Clicked() {
-				a.saveModelProvider(p, f, true)
-			}
-		}
 	})
+	if f.removable && f.id != p.catalog.Default.Provider {
+		if !f.confirmingDelete && ghost(c, tr("移除自定义配置")).AlignSelf(ui.Start).TextColor(c.Theme().Danger).Disabled(p.busy).Clicked() {
+			f.confirmingDelete = true
+		}
+		if f.confirmingDelete && ui.Button(c, tr("确认移除提供方配置")).Disabled(p.busy).Clicked() {
+			a.saveModelProvider(p, f, true)
+		}
+	}
 }
 
 func validModelEndpoint(value string) bool {
