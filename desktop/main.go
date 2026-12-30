@@ -35,6 +35,10 @@ func main() {
 			failBeforeWindow(err)
 		}
 	}
+	// Forward desktop relaunches before taking the exclusive host lock.
+	if !lockDesktop(boot.ResolveHome().Dir) {
+		return
+	}
 	if err := boot.OwnHome(); err != nil {
 		failBeforeWindow(err)
 	}
@@ -50,12 +54,12 @@ func main() {
 	homeDir := boot.ResolveHome().Dir
 	a.readWorkbench(homeDir)
 	hostDone := make(chan *cordis.Context, 1)
-	mygo.App.SetName("Go Harness")
 	mygo.App.WhenReady(func() {
 		a.win = newWorkbenchWindow(filepath.Join(homeDir, "desktop-window.json"), mygo.WindowOptions{
 			Title: "Go Harness", Frameless: true,
 			Content: ui.View(a.view),
 		})
+		a.installTray()
 		a.win.Show()
 		go func() {
 			t, changes, server, flush, err := startHost(config, hostDone)
@@ -69,6 +73,11 @@ func main() {
 				a.start(t, flush)
 			})
 		}()
+	})
+	mygo.App.OnSecondInstance(func(_ []string, _ string) {
+		if a.win != nil && !a.closed {
+			showWorkbench(a.win)
+		}
 	})
 	mygo.App.OnBeforeQuit(func(_ *mygo.QuitEvent) { a.close() })
 	runErr := mygo.App.Run()

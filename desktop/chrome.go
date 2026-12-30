@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"go-harness/tui/client"
 )
@@ -106,7 +107,7 @@ func (a *desktop) titlebar(c *ui.Context) {
 		if desktopIconButton(c, icon, label, 46, 40).Clicked() {
 			a.win.ToggleMaximize()
 		}
-		closeButton := desktopIconButton(c, closeIcon, "关闭窗口", 46, 40).Radius(0)
+		closeButton := desktopIconButton(c, closeIcon, "关闭窗口", 46, 40).Radius(0).KeepFocus()
 		if closeButton.Hovered() {
 			closeButton.Background(ui.Hex("#e81123")).TextColor(ui.Hex("#ffffff"))
 		}
@@ -141,6 +142,9 @@ func (a *desktop) windowMenu(m *ui.Menu, name string) {
 		m.Separator()
 		if m.Item("关闭窗口").Chosen() {
 			a.win.Close()
+		}
+		if m.Item("退出 GoHarness").Chosen() {
+			mygo.App.Quit()
 		}
 	case "编辑":
 		m.EditItems()
