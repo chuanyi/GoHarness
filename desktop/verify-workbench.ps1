@@ -1,9 +1,11 @@
+[CmdletBinding(DefaultParameterSetName='History')]
 param(
     [Parameter(Mandatory)][string]$DesktopExe,
     [Parameter(Mandatory)][string]$AutomationExe,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [ValidateRange(101, 300)][int]$HistoryTurns = 110,
-    [switch]$CodingWorkbench
+    [Parameter(ParameterSetName='History')][switch]$CodingWorkbench,
+    [Parameter(ParameterSetName='DesktopUX')][switch]$DesktopUX
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,7 +35,12 @@ $config = Join-Path $probe 'desktop-test.yml'
 '@ | Set-Content -LiteralPath $config -Encoding utf8
 
 $env:MYGO_GPU = '0'
-$env:MYGO_LOCALE = 'zh-CN' # This fixture addresses controls by their Chinese labels.
+if ($DesktopUX) {
+    # An override would prevent saving the selected language.
+    Remove-Item Env:MYGO_LOCALE -ErrorAction SilentlyContinue
+} else {
+    $env:MYGO_LOCALE = 'zh-CN'
+}
 $env:MYGO_AUTOMATION_SESSION = Split-Path -Leaf $probe
 $samples = [System.Collections.Generic.List[object]]::new()
 $checks = [System.Collections.Generic.List[string]]::new()
@@ -109,10 +116,11 @@ function CloseApp {
         # so persistence finishes before the next fixture opens the same home.
         try {
             & $AutomationExe key Escape | Out-Null
-            Press '^\s*(@e\d+) \[menuButton\] "文件菜单"'
-            $quit = (UI '^\s*(@e\d+) \[menuItem\] "退出 GoHarness"').Groups[1].Value
+            Press '^\s*(@e\d+) \[menuButton\] "(文件菜单|File menu)"'
+            $quit = (UI '^\s*(@e\d+) \[menuItem\] "(退出 GoHarness|Quit GoHarness)"').Groups[1].Value
             & $AutomationExe press $quit | Out-Null
             if (!$app.WaitForExit(10000)) { throw "Desktop did not quit (PID $($app.Id))" }
+            if ($app.ExitCode -ne 0) { throw "Desktop quit with code $($app.ExitCode)" }
         } finally {
             if (!$app.HasExited) { $app.Kill() }
         }
@@ -134,8 +142,86 @@ function ConnectRPC {
     throw "Desktop RPC listener did not start"
 }
 
+function Test-DesktopUX {
+    function Select-Control([string]$labels) {
+        Press ('^\s*(@e\d+) \[(?:button|menuButton|menuItem|menuItemCheckBox|menuItemRadio|tab)\] "(?:' + $labels + ')"')
+    }
+    function Save-View([string]$name) {
+        & $AutomationExe screenshot (Join-Path $output "$name.png") | Out-Null
+        if ($LASTEXITCODE) { throw "Screenshot failed: $name" }
+    }
+    $docs = (New-Item -ItemType Directory (Join-Path $projectA 'docs')).FullName
+    foreach ($file in 'main.go','README.md','build.ps1','config.yml','笔记.txt','A-long-file-name-with-multiple-sections-and-an-extension.md') {
+        Set-Content (Join-Path $projectA $file) 'test'
+    }
+    Set-Content (Join-Path $docs 'guide.md') '# Example guide'
+    OpenApp 'settings.sock'
+    $null = UI '\[button\] "(新建会话|New session)"\r?$'
+    ConnectRPC
+    $wa = (RPC 'workspace.create' @{path=$projectA}).workspace.workspaceId
+    $id = (RPC 'session.create' @{sessionId='qa-demo'; workspaceId=$wa; cwd=$projectA}).sessionId
+    $null = RPC 'session.rename' @{sessionId=$id; title='Design review'}
+    CloseApp
+    OpenApp 'language.sock'
+    Select-Control 'Design review'
+    $null = UI '\[textField\] "(消息输入|Message input)"'
+    Select-Control '系统设置|Settings'
+    Select-Control '界面语言|Language'
+    Select-Control '简体中文'
+    foreach ($tab in '模型','凭证','MCP','插件') {
+        Select-Control $tab
+        Save-View "zh-$tab"
+    }
+    Select-Control '界面语言'
+    Select-Control 'English'
+    foreach ($tab in 'Models','Credentials','MCP','Plugins') {
+        Select-Control $tab
+        Save-View "en-$tab"
+    }
+    Select-Control 'Close settings'
+    CloseApp
+    OpenApp 'restart.sock'
+    $null = UI '\[button\] "Settings"\r?$'
+    Select-Control 'Open inspector'
+    Select-Control 'Files'
+    $null = UI '\[button\] "main\.go"'
+    Save-View 'files-en'
+    Select-Control 'docs/'
+    Select-Control 'guide\.md'
+    $null = UI 'Example guide'
+    Select-Control 'Back to folder'
+    Select-Control 'Up one level'
+    $null = UI '\[button\] "main\.go"'
+    Select-Control 'Settings'
+    Select-Control 'Language'
+    Select-Control '简体中文'
+    Select-Control '关闭系统设置'
+    $null = UI '\[tab\] "文件"'
+    Save-View 'files-zh'
+    Fill $composer '验收 draft 012'
+    Select-Control '关闭窗口'
+    Start-Sleep -Milliseconds 400
+    if ($app.HasExited -or ((& $AutomationExe windows | Out-String) -notmatch 'hidden')) {
+        throw 'Close did not hide the window'
+    }
+    $other = Start-Process -FilePath $DesktopExe -WorkingDirectory $projectA -ArgumentList @('-home', ('"{0}"' -f $homePath)) -PassThru
+    if (!$other.WaitForExit(8000)) {
+        $other.Kill()
+        throw 'Secondary instance did not exit'
+    }
+    if ($other.ExitCode -ne 0 -or $app.HasExited) { throw 'Second launch failed' }
+    $null = UI 'value="验收 draft 012"'
+    if ((& $AutomationExe windows | Out-String) -match 'hidden') { throw 'Window still hidden' }
+    CloseApp
+    Write-Output "Desktop UX passed. Screenshots in $output"
+}
+
 $composer = '^\s*(@e\d+) \[textField\] "消息输入"'
 try {
+    if ($DesktopUX) {
+        Test-DesktopUX
+        return
+    }
     $startup = [Diagnostics.Stopwatch]::StartNew()
     OpenApp 'first.sock'
     $null = UI '^\s*(@e\d+) \[button\] "新建会话"\r?$'
@@ -350,6 +436,11 @@ try {
     Write-Output "Data: $probe"
 } catch {
     Write-Output "Fixture retained at $probe"
+    if ($DesktopUX -and $app -and !$app.HasExited) {
+        & $AutomationExe screenshot (Join-Path $output 'failure.png') | Out-Null
+        $app.Kill()
+        $app.WaitForExit()
+    }
     if ($samples.Count -gt 0) {
         $samples.ToArray() | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'partial.json') -Encoding utf8
     }
