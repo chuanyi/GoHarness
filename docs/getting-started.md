@@ -20,7 +20,9 @@ GoHarness/
 
 ## Start and connect / 启动和连接
 
-1. Open `GoHarness/GoHarness-Desktop.exe` and choose **连接模型** on the start page, in the model menu or in settings. Or open Windows Terminal in your project, run the full path to `GoHarness/go-harness.exe` without arguments, then enter `/connect` alone. Both can open without a key.
+Desktop follows the system language by default. Open **Settings → Language** (系统设置 → 界面语言) to switch between English and Simplified Chinese without restarting.
+
+1. Open `GoHarness/GoHarness-Desktop.exe` and choose **Connect model** (连接模型) on the start page, in the model menu or in settings. Or open Windows Terminal in your project, run the full path to `GoHarness/go-harness.exe` without arguments, then enter `/connect` alone. Both can open without a key.
 2. For official DeepSeek, enter your API key in the masked field. For an OpenAI-compatible endpoint supply its API base (e.g. `https://example.com/v1`), key and exact model ID. Omit `/chat/completions`. Choose 免认证 (Ctrl+N on the CLI key screen) only for a trusted server that accepts anonymous requests.
 3. **测试连接** sends a short request that may cost money. You can go straight to **保存并设为默认**. Check replacement prompts before overwriting a saved key.
 4. Open your project and try “Read trim.go and suggest three edge cases. Leave the files unchanged.” Check the paths and commands before approving tools. Review proposed edits and run your own tests.

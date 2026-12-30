@@ -30,7 +30,7 @@ To build from source, install Go 1.27.3 and run this in PowerShell 7 from the so
 ```
 
 1. Open `GoHarness/GoHarness-Desktop.exe` inside the output folder. Or run `GoHarness/go-harness.exe` from your project in Windows Terminal. Keep the entire GoHarness folder together, including ghostty-vt.dll.
-2. Choose **连接模型** in Desktop or type `/connect` in the TUI. For official DeepSeek enter your API key. For an OpenAI-compatible service enter the API base (e.g. `https://example.com/v1`), key and model ID. Trusted local endpoints can use anonymous access.
+2. Choose **Connect model** (连接模型) in Desktop or type `/connect` in the TUI. For official DeepSeek enter your API key. For an OpenAI-compatible service enter the API base (e.g. `https://example.com/v1`), key and model ID. Trusted local endpoints can use anonymous access.
 3. Save as default and ask about a project file. The optional connection test may incur charges. Quit one client before using the other with the same data directory. In Desktop builds with a tray icon, closing the window hides it. Choose **Quit GoHarness** from the tray to exit.
 
 [First session and troubleshooting](docs/getting-started.md) · [Desktop](desktop/README.md) · [CLI shortcuts](docs/tui.md)

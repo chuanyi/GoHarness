@@ -2,6 +2,7 @@
 
 完整解压 GoHarness，保留两个程序、ghostty-vt.dll、四个 cordis*.yml、core 预设及全部许可文件。
 双击 GoHarness-Desktop.exe，在开始页或设置中选择「连接模型」。
+桌面界面默认跟随系统语言，在「系统设置」的「界面语言」中可即时切换简体中文和英文。
 左键单击托盘图标可显示或隐藏主窗口。关闭窗口会隐藏到托盘，右键可新建会话或退出。
 双击 go-harness.exe 进入 TUI，单独输入 /connect。建议在项目目录用 Windows Terminal
 运行程序完整路径，项目以当前目录为准。可用 /model 选择模型，tui -continue 续聊。
@@ -17,6 +18,7 @@ DeepSeek 官方填 API Key，OpenAI 兼容服务填 API 基址、Key 和模型 I
 Extract the entire GoHarness folder. Keep both programs, ghostty-vt.dll, all four
 cordis YAML files, core presets and notices together. No separate server is required.
 Double-click GoHarness-Desktop.exe and choose Connect Model on Home or in Settings.
+In Settings, use Language to switch between English, Simplified Chinese and the system default.
 Closing Desktop hides it to the tray. Click the icon to toggle the window.
 Right-click to start a new session or quit GoHarness.
 Double-click go-harness.exe for TUI and enter /connect. For project work run its full
