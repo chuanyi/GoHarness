@@ -1,0 +1,16 @@
+ripgrep 14.1.1
+Source: https://github.com/BurntSushi/ripgrep/releases/tag/14.1.1
+Vendored: 2026-09-03
+Vendored platform: windows-amd64
+Stored zstd-compressed (rg_windows_amd64.exe.zst, 2026-10-07); extracted to
+a tempdir on first use. Regenerate from a release binary with
+`go run ./core/tool-fs-search/rgbin/zstdpack <rg.exe> <out.zst>`.
+
+Other platforms (linux-amd64, linux-arm64, darwin-amd64, darwin-arm64,
+windows-arm64) require manual vendoring the same way (see
+rgbin_unsupported.go). Until populated, rgbin.Available() is false and the
+tool's Apply path surfaces a fail-closed error (ErrUnsupported).
+
+See LICENSE.txt for ripgrep and THIRD_PARTY_NOTICES.txt for the release
+components, including encoding_rs 0.8.34 and the WHATWG data license.
+Distribute all three files with the payload and both Windows clients.

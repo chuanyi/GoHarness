@@ -1,0 +1,12 @@
+{
+  "_comment": "session-cancel uses an authored ScriptedAdapter with HangAfter=2; replay drives the same script.",
+  "adapter": "scripted",
+  "hangAfter": 2,
+  "turns": [
+    {
+      "kind": "text",
+      "text": "hello world",
+      "_abortAfter": 2
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{"type":"session/event","seq":1,"event":{"kind":"turn-start","turn":1}}
+{"type":"session/event","seq":2,"event":{"kind":"assistant-chunk","index":0,"text":"v1"}}
+{"type":"session/event","seq":3,"event":{"kind":"turn-end","turn":1,"reason":{"kind":"completed"}}}
+{"type":"session/event","seq":4,"event":{"kind":"request-header-change","model":"testkit-v2"}}

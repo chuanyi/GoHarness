@@ -1,0 +1,5 @@
+{"type":"session","id":"snap-multistep-0001","createdAt":1,"cwd":"/tmp/snap-multistep"}
+{"type":"turn/start","data":{"turn":1}}
+{"type":"request/header","data":{"reason":"series","header":{"model":"testkit","provider":"testkit","tools":[]}}}
+{"type":"tool/result","data":{"callId":"call_1","message":{"id":"tr-1","role":"user","content":[{"type":"tool-result","toolCallId":"call_1","content":[{"type":"text","text":"echoed: hello"}]}],"source":{"kind":"tool","callId":"call_1"}}}}
+{"type":"turn/end","data":{"turn":1,"reason":{"kind":"completed"}}}

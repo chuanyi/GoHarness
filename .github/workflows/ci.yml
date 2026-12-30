@@ -1,0 +1,50 @@
+name: Windows preview
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [Root, Desktop, Dependencies, Portable, Lint]
+    env:
+      GOWORK: 'off'
+      LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: |
+            go.sum
+            desktop/go.sum
+            internal-deps/*/go.sum
+      - name: Install verified golangci-lint
+        if: matrix.stage == 'Lint'
+        shell: pwsh
+        run: |
+          $name = 'golangci-lint-2.16.0-windows-amd64'
+          $zip = Join-Path $env:RUNNER_TEMP "$name.zip"
+          Invoke-WebRequest "https://github.com/golangci/golangci-lint/releases/download/v2.16.0/$name.zip" -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '56481aba18cd0c47d93598c85e369090375e83c0ee1da0b4e08f381d6cec8219') {
+            throw 'Unexpected golangci-lint SHA-256'
+          }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          (Join-Path $env:RUNNER_TEMP $name) >> $env:GITHUB_PATH
+      - name: Verify ${{ matrix.stage }}
+        shell: pwsh
+        run: |
+          # verify.ps1 runs full lint on first push and manual dispatch.
+          ./scripts/verify.ps1 -Stage ${{ matrix.stage }}

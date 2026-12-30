@@ -1,0 +1,13 @@
+# Optional Git for Windows hooks. Install with lefthook install.
+pre-commit:
+  commands:
+    gofmt:
+      glob: "*.go"
+      run: bash scripts/hooks/gofmt-check.sh {staged_files}
+    vet:
+      glob: "*.go"
+      run: task vet
+pre-push:
+  commands:
+    verify:
+      run: task verify

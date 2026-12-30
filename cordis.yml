@@ -1,0 +1,1038 @@
+# go-harness 入口配置（gocordis loader 的 entries 列表）。
+# 名字与 deepseek-harness 的 cordis.yml 逐项对应。
+
+- id: boot
+  name: boot
+
+- id: system-prompt
+  name: system-prompt
+
+- id: session
+  name: session
+
+# 会话日志持久化：zstd 压缩 JSONL（$GOHARNESS_HOME/sessions/<id>.jsonl.zst），
+# 每次模型请求前 checkpoint（由 agent-loop 驱动）。
+- id: session-persistence
+  name: session-persistence
+
+# 会话投影注册表：domain 通过 register() 声明 fold unit；framework
+# eager drive 每个 commit event 喂给所有 unit，Snapshot / Checkpoint
+# / Restore / Hydrate 是统一读取面。解锁 title/todos 投影 unit 与
+# session-projection-cache 持久化层。
+- id: session-projection
+  name: session-projection
+
+# 会话标题：首条真人消息落地即写入确定性兜底标题（不然侧边栏里同一
+# 工作区的每个会话都显示成工作区目录名），随后一次廉价的辅助模型调用
+# 把它改写成真正的提问总结。模型调用复用本回合 request/header 的路由；
+# 失败、超时、无 API key 一律静默放弃，兜底标题始终在位。用户手动改名
+# 后钉住，自动生成不再覆盖。
+- id: session-title
+  name: session-title
+  config:
+    fallbackMaxWords: 5
+    fallbackMaxBytes: 40
+    maxTitleBytes: 80
+    llm:
+      auto: true
+      mode: first-prompt
+      targetWords: 5
+      targetCjkCharacters: 10
+      maxInputBytes: 4096
+      maxOutputTokens: 64
+      timeoutMs: 60000
+      # 关掉推理：llm-deepseek 默认 reasoningEffort=high，而推理 token
+      # 也算进 maxTokens——64 的预算会被思考耗光，流以 max-tokens 结束，
+      # 一个标题字符都拿不到。一行标题没什么可推理的。
+      # "off" 是 harness 内部哨兵：deepseek 适配器映射成端点的 "none"，
+      # 其它 OpenAI 兼容路由则直接不发这个字段。
+      reasoningEffort: "off"
+
+# KV 存储（$GOHARNESS_HOME/storages/*.json，lossless-JSON）；todo 工具状态落此。
+- id: storage
+  name: storage
+
+# Storage domain：基于 core/storage 的 typed schema-validated KV 层。
+# Owning 包通过 DomainSpec 声明域（name + version + 表结构），消费者通
+# 过 ctx.storageDomain.open(spec) 打开，做 in-memory 读 + 持久化写。
+- id: storage-domain
+  name: storage-domain
+
+# 投影 checkpoint 持久化：session_projcache 域（per-record 布局）保存每
+# 会话一次投影 cut；session/created + turn/end + session/disposed 是三次
+# mandatory write，count 节流（writeEveryEvents）控制中间写入频度。
+# 写前先 await sessionPersistence.Checkpoint(id) 屏障，确保 cache 行
+# 永不超过 log。必须先于 session-controller 装（在 typert spine 之前）。
+- id: session-projection-cache
+  name: session-projection-cache
+  config:
+    writeEveryEvents: 200
+
+# Token meter：固定 4 char/token 启发式 + tokenUsage + contextBreakdown
+# 两个 fold unit（写到 ctx.sessionProjections）。contextPressure 留
+# TODO（需要 request/context 事件，go-harness agent-loop 当前不发）。
+# 必须在 session-projection 之后装（依赖其 registry）。
+- id: token-meter
+  name: token-meter
+
+# Whole-log conversation statistics (dsh @deepseek-ai/dsh-session-stats):
+# sessionStats projection (turn / step counts, model / tool / first-token /
+# decode wall times) read by the browser stats pills.
+- id: session-stats
+  name: session-stats
+
+# Whole-log turn outline (dsh @deepseek-ai/dsh-session-turn-outline):
+# turnOutline projection (turn/start seq + prompt / response previews) the
+# chat turn rail lists for turns outside the loaded window.
+- id: session-turn-outline
+  name: session-turn-outline
+
+# Phase 2 #4 (P1-9 推迟项) Option A: substring-based session content search.
+# 大文件 session-query 的轻量版,corpus 合并走 live-first (live sessions ->
+# persistence 回填);不引 SQLite。LLM-facing tool: model 通过 session_query
+# 在对话时检索历史。wire 端点暂无(仅 tool)。
+- id: session-query
+  name: session-query
+
+# @ 会话引用（dsh @deepseek-ai/dsh-session-reference）：sessionReferenceResolver/candidates
+# 供浏览器 @ 补全；发送时 agent-loop 在 pre-step 之后调 PrepareMessages，把被引用会话的
+# 当前对话快照（不可信、按字节预算截断，超出部分落 spill）作为 recall 消息紧跟原消息。
+- id: session-reference
+  name: session-reference
+
+# session-query-sqlite: SQLite FTS5 full-text search backend
+# (dsh @deepseek-ai/dsh-session-query-sqlite). Independent seam
+# alongside `session-query` substring — the SQLite engine provides
+# ranked token-aware matching while the substring service remains a
+# degraded fallback. `path` is the dedicated disposable FTS database;
+# per-deployment by default. Must mount before `tool-session-query`
+# (the consumer) and after `session-persistence` (optional dependency).
+- id: session-query-sqlite
+  name: session-query-sqlite
+  config:
+    path: ${GOHARNESS_HOME}/search-index.db
+    openAt: startup
+    journalMode: wal
+    defaultLimit: 20
+    maxLimit: 100
+    snippetChars: 240
+
+# Slash 命令注册表（dsh @deepseek-ai/dsh-commands）：plugins 通过
+# ctx.commands.register() 注入。wire 入口是 session-controller 暴露的
+# commands.list / commands.execute。
+- id: commands
+  name: commands
+
+# User-questions seam（dsh @deepseek-ai/dsh-user-questions）：模型可见
+# 工具（future tool-ask-user / plan-mode exit_plan_mode）暂停 agent 调用
+# 直到人类回答问题。提供 ctx.userQuestions.Ask(...)；wire 入口由
+# user-questions-controller（future work）暴露。
+- id: user-questions
+  name: user-questions
+
+# ask_user_question 工具（dsh @deepseek-ai/dsh-tool-ask-user）：
+# model-facing 通用问题工具；调 ctx.userQuestions.ask() 暂停 agent 等
+# 人类回答。装载顺序：晚于 tools + user-questions。
+- id: tool-ask-user
+  name: tool-ask-user
+
+# exit_plan_mode 工具（dsh @deepseek-ai/dsh-exit-plan-mode，Go 端位于
+# interaction/exit-plan-mode/）：plan-mode active 时供模型输出 markdown
+# plan + 通过 user-questions seam 弹 plan-review 卡片。依赖
+# user-questions + tools + plan-mode；装载顺序晚于这三者。
+- id: exit-plan-mode
+  name: exit-plan-mode
+
+# User-questions wire bridge（dsh @deepseek-ai/dsh-api-user-questions）：
+# 把 core/user-questions 的 Service.Ask() waterfall 桥到浏览器 ui-user-
+# questions 客户端。挂一个 user-questions/request 监听器把 question 推
+# 到 MuxHub(type:"question")，再暴露 userQuestions.answer / .cancel 两个
+# RPC 让浏览器把答案推回。装载顺序：晚于 user-questions + typert-gateway。
+- id: user-questions-controller
+  name: user-questions-controller
+
+# /feedback + sessionFeedback/record Remote：append feedback/record 事件到 session log。
+- id: command-feedback
+  name: command-feedback
+
+# messageFeedback Remote（dsh @deepseek-ai/dsh-message-feedback）：助手消息的
+# 点赞/点踩 + 备注，log-only feedback/message-put|delete 事件，CAS 版本号。
+- id: message-feedback
+  name: message-feedback
+  config:
+    maxNoteBytes: 8192
+
+# /compact：调 compaction.compactNow(agent)。
+- id: command-compact
+  name: command-compact
+
+# Plan mode state machine + `/plan` 命令（dsh @deepseek-ai/dsh-plan-mode）。
+# 依赖 commands + session-projection + system-prompt；装载顺序晚于这三者。
+# config.section 是部署级 plan-mode 提示词（dsh PlanModeConfig.section，
+# packages/plan/plan-mode/src/index.ts:64-67），注入到 system prompt
+# 的 plan:policy 段；留空 = 用默认（dsh bundle 同款）。
+- id: plan-mode
+  name: plan-mode
+  config:
+    # section: "Plan mode is active. You MUST NOT make any edits ..."
+    # 留空走默认；想换文案直接覆盖即可。空字符串 / 错类型都会被
+    # config.go:resolveConfig 在 loader.Apply 阶段拒掉，fail-fast。
+
+# plan-mode invariant companion（dsh packages/plan/plan-mode/src/
+# invariant.ts）。校验 plan/mode 事件的 active 必须是 boolean。
+# 必须晚于 invariants 服务装载 — 装载顺序见 deps 字段。
+- id: plan-mode-invariant
+  name: plan-mode-invariant
+
+# Runtime diagnostics: invariant registry（dsh
+# packages/runtime-diagnostics/invariants/src/index.ts）。package-
+# owned invariant 检查的可配置注册中心。enabled 默认 true；
+# 部署级 package_allowlist / package_blocklist 用 JS regex 源
+# （go-harness 用 Go RE2 编译）。
+- id: invariants
+  name: invariants
+  config:
+    enabled: true
+    package_allowlist: []
+    # 默认空：所有登记的 companion 都被检查；正式版可加
+    # package_blocklist 屏蔽实验性 companion。
+
+# /permission：用户级权限预设切换（沙箱模式 + 审批策略）。前端
+# PermissionSelect 选单项 → commands.execute("/permission <preset>")
+# → 落到 commands.Runtime → 此插件注册的 handler 调
+# permission-presets.ApplyPreset。knob 事件（permission/preset /
+# sandbox/mode / approval/policy）的实时投影推送由 typert session-
+# controller 的 SessionEvent bridge 完成。
+- id: command-permission
+  name: command-permission
+
+# Image attachment seam：定义 ctx.attachments 接口；具体实现在
+# attachment-local 中挂载（base64 → 文件持久化到
+# $GOHARNESS_HOME/attachments/v1/objects/<sha256>）。EXIF + 像素预算 +
+# 编码 ladder 留 P2。
+- id: attachment
+  name: attachment
+
+- id: attachment-local
+  name: attachment-local
+
+# File-reference seam (dsh @deepseek-ai/dsh-file-reference): the @-trigger
+# "files" source. The seam package owns the cordis Service Definition;
+# file-reference-local Provides the LocalService implementation. Wire
+# method fileReferences.list lives on session-controller
+# (host/typert/controllers/session-controller/methods.go).
+- id: file-reference
+  name: file-reference
+
+- id: file-reference-local
+  name: file-reference-local
+
+# Skill 注册表（dsh @deepseek-ai/dsh-skill）：provider 通过
+# ctx.skills.register() 贡献 catalog；wire 入口是
+# session-controller 的 skills.list / skills.get。
+- id: skill
+  name: skill
+
+# 本地 skill provider（dsh @deepseek-ai/dsh-skill-filesystem 最小可用）：
+# 从 $GOHARNESS_HOME/skills/*.md + cwd/skills/*.md 读 markdown 文件，
+# 第一段 = description，剩余 = content。无 watcher，无 frontmatter
+# 解析，无 scope chain。
+- id: skill-filesystem
+  name: skill-filesystem
+
+# Skill tool (dsh @deepseek-ai/dsh-tool-skill 最小可用): 注册名为
+# `skill` 的 model-facing tool + agent/pre-step listener (catalog 块 +
+# /name 字面量扫描注入)。依赖 tools + skills service；装载顺序晚于
+# skill-filesystem 让 catalog 有内容。
+- id: tool-skill
+  name: tool-skill
+
+# 用户设置：settings 服务 + 文件提供方（$GOHARNESS_HOME/settings.yaml，
+# 外部编辑热发布；Web settings.* 域与官方前端写此）。
+- id: settings-file
+  name: settings-file
+
+# 历史压缩：token 压力触发 + 保留尾部 + llm.stream 摘要 + durable 事务
+# （compaction/start..summary..end + surface replace）。auto 默认 true；
+# demo/chat 用 mock 适配器（无上下文容量语义），显式关闭自动压缩。
+- id: compaction-basic
+  name: compaction-basic
+  config:
+    auto: false
+
+# Tool result pruner：compaction 前的 over-budget tool/result 剪枝（head +
+# marker + tail；surrogate-pair 安全的 code-point 切片）。
+- id: compaction-tool-result-pruner
+  name: compaction-tool-result-pruner
+
+# 图片请求预算恢复（dsh compaction-image-offload，dsh 基础组合挂载）：路由以
+# IMAGE_OFFLOAD_REQUIRED 拒绝时记录 image/offload 决策（最老的保留图片改为
+# 占位文本）并重试该步，不占 provider 重试预算。
+- id: compaction-image-offload
+  name: compaction-image-offload
+
+# 工具输出 spill：超大纯文本结果落盘到会话作用域私有文件，模型只见
+# 有界 head/tail 预览 + 定位信息（dsh spill-local + spill-policy，
+# maxInlineBytes 默认 50000）。
+- id: spill-local
+  name: spill-local
+
+- id: spill-policy
+  name: spill-policy
+  config:
+    maxInlineBytes: 50000
+
+# 审批服务：ask/never 策略 + 工具门控（headless 失败关闭，chat 模式交互批准）。
+- id: user-approval
+  name: user-approval
+
+# 沙箱策略：per-agent 模式（read-only / workspace-write / danger-full-access），
+# 以 sandbox/mode 会话事件持久化；fs/shell 按模式门控。
+- id: sandbox-policy
+  name: sandbox-policy
+
+# 沙箱后端：平台特定的 ConfineBackend 选择（dsh sandbox-local）。当前
+# Windows 实现 ACL restricted-token runner；Linux/macOS 暂时 fail-closed
+# （dsh feature 2026-07-06：bwrap/Landlock/seatbelt 待 Phase 2d 移植）。
+- id: sandbox-local
+  name: sandbox-local
+
+# Bash sandbox tool（dsh bash-sandbox）：把 core/shell 的 ShellExec 包成
+# 模型可见的 `bash` 工具；非 danger-full-access 模式经 policy.Confine
+# 走沙箱后端。必须晚于 shell + sandbox-policy 装载。
+- id: bash-sandbox
+  name: bash-sandbox
+
+# 多命令编辑器（dsh tool-str-replace-editor）：单一 str_replace_editor
+# 工具暴露 view / create / str_replace / insert 四个命令；通过 core/fs
+# 做路径解析与读写，sandbox 策略通过 MutationPolicy 兜底。Phase 2 新增，
+# 与 core/fs 的 read/write/edit（dsh tool-fs）并存。
+- id: tool-str-replace-editor
+  name: tool-str-replace-editor
+  config:
+    maxOutputChars: 16000
+
+# PowerShell sandbox tool（dsh pwsh-sandbox）：Windows-only；非 Windows
+# 装载为 no-op（pluginFactory 由 build tag 决定）。晚于 shell + sandbox-policy
+# 装载；当 runtime shell 不是 pwsh 时也静默跳过。
+- id: pwsh-sandbox
+  name: pwsh-sandbox
+
+# 后台任务注册表（dsh jobs-local）：进程内 JobRegistry 实现，提供
+# Start/List/Get/Read/Kill/Wait + OnJobDone/OnJobsChanged + AttachController。
+# 必须早于 tool-jobs 装载；tool-subagent 的 one-shot 后台分支直接消费
+# jobs 服务。
+- id: jobs-local
+  name: jobs-local
+  config:
+    maxConcurrentJobsPerOwner: 10
+
+# Persona prompt section（dsh @deepseek-ai/dsh-persona）。preset-only
+# 行：standard preset 的 agent.cordis.yml 显式挂载它；宿主 composition
+# 不挂载（避免重复注册）。
+- id: persona
+  name: persona
+
+# Agent presets（dsh @deepseek-ai/dsh-agent-presets 兜底）：扫描
+# presets/standard/ 与 ~/.agent-presets/，提供 list / read Typert RPC。
+# Phase 1 兜底：仅 shipped standard preset。user-authored CRUD 与
+# 3 个其他 shipped preset 留待 follow-up。装载顺序：必须晚于 agents +
+# sessionProjections（preset 内部 Inject）。
+- id: agent-presets
+  name: agent-presets
+  config:
+    includeShippedRoot: true
+    includeUserRoot: true
+
+# 后台任务模型控制面（dsh tool-jobs）：3 个模型可见工具
+# job_output / job_list / job_kill；附加 controller "tool-jobs" 让
+# Start 调用通过授权门；持有 OnJobDone 监听器派发完成通知。
+# 装载顺序：晚于 jobs-local（依赖 ctx.jobs）+ tools（依赖 tools）。
+- id: tool-jobs
+  name: tool-jobs
+  config:
+    waitTimeoutMs: 30000
+    maxWaitTimeoutMs: 600000
+    completionDelivery: wakeup
+    maxConsecutiveWakes: 3
+
+# 权限预设：一键切换沙箱模式 + 审批策略（permission_preset 工具，本身经审批）。
+- id: permission-presets
+  name: permission-presets
+
+# 文件系统：workspace 根限定的本地实现 + read/write/edit（dsh tool-fs）/
+# list_dir 工具（写改经审批门控；root 默认为进程 cwd）。
+- id: fs
+  name: fs
+
+# 文件系统观察策略（dsh @deepseek-ai/dsh-fs-observation-policy）：每个
+# agent 维护 (target → last-observation) 缓存；fs/write-intent 瀑布链
+# 给出 FsWriteIntent (createIfAbsent / replaceIfVersion)，fs/edit-intent
+# 瀑布链给出 expected version 或 FS_NOT_OBSERVED / FS_NOT_FOUND veto。
+# 必须晚于 fs 装载（事件在 fs Apply 时声明）。
+- id: fs-observation-policy
+  name: fs-observation-policy
+
+# 命令执行：默认 shell 由 defaultShell 选定；空则按 detect 优先级
+# 自动挑选（pwsh → powershell → bash → cmd.exe 在 Windows；bash → sh 在 Unix）。
+# 在 Windows 上额外注册 pwsh 工具（如已安装）。
+# Phase A/B 增强：env 四层合并（scrub → overrides → caller → DSH_*）、
+# 优雅 kill 阶梯（POSIX SIGTERM→SIGKILL、Windows taskkill /T /F）、
+# 输出 spill（> spillMaxBytes 走临时文件）+ 渲染 markers。
+# Phase C/D 待办：sandbox Windows ACL 后端从 stub 落地；persistent shell
+# 与 background job；per-call sandbox escalation；deny-list。
+- id: shell
+  name: shell
+  config:
+    # defaultShell: 留空走自动探测；可显式指定 bash / pwsh / cmd / sh。
+    defaultShell:
+    cwd: .
+    timeoutMs: 30000
+    spillMaxBytes: 67108864  # 64 MiB（超过后丢弃）
+    # scrubPatterns：默认 KEY/PASSWORD/SECRET/TOKEN/DSH_*（case-insensitive
+    # 子串匹配 env 名）。可在此扩展，例如加上 GITHUB_ / NPM_ 等。
+    scrubPatterns:
+      - KEY
+      - PASSWORD
+      - SECRET
+      - TOKEN
+      - DSH_
+
+# 受信任的 DSH_* 环境：每个 model shell 调用（bash/pwsh）从本注册表
+# 重建一份；ambient 进程的 DSH_* 一律丢弃（防止嵌套 harness 泄漏）。
+# 内置：DSH_HOME / DSH_SHELL=1 / DSH_SESSION_ID（agent 调用时）；
+# 内置 contributor：DSH_WEB_URL（webserver 启动后绑定 host:port）。
+# 其他插件可注册自己的 DSH_* key；重复拥有或保留键名立即失败。
+- id: shell-env
+  name: shell-env
+
+# Web 面（路线 A）：HTTP 服务（仅 loopback）+ 官方前端 dist 静态服务
+# （含 __DSH_BOOT__ 清单注入）。dist 位于 ./web-dist（从 deepseek-harness
+# 构建产物拷入；未构建时浏览器显示 "index.html not built"）。
+- id: webserver
+  name: webserver
+  config:
+    host: 127.0.0.1
+    port: 3080
+
+- id: frontend-static
+  name: frontend-static
+  config:
+    dist: ./web-dist
+
+# 子代理 seam（Phase 3）：服务 + spawn/fork 两个 in-process 后端 + 委托
+# 工具（spawn 续传 + fork one-shot）+ 控制工具 + 子代理 report 通道。
+# 顺序对齐 dsh base bundle 的 subagent 组合。
+- id: subagent
+  name: subagent
+
+- id: subagent-spawn-in-process
+  name: subagent-spawn-in-process
+  config:
+    providerName: spawn
+
+- id: subagent-fork-in-process
+  name: subagent-fork-in-process
+  config:
+    providerName: fork
+
+- id: tool-subagent-control
+  name: tool-subagent-control
+
+- id: tool-subagent-list-agents
+  name: tool-subagent-list-agents
+
+# spawn 为 continuable（dsh base bundle / standard preset）：默认后台运行、
+# 返回子代理 id，可用 send_message 或 UI（subagents/prompt）续传，结算时
+# 通知父代理。fork 保持 one-shot（dsh base bundle 注释：续传子的 report
+# 工具与提示段先于继承历史，破坏 fork 前缀复用；one-shot fork 子两者皆无）。
+- id: tool-subagent
+  name: tool-subagent
+  config:
+    provider: spawn
+    toolName: subagent
+    backgroundMode: continuable
+    # dsh standard preset: Sessions whose subagent-model-selection setting is on
+    # see route fields + list_subagent_models; others see the plain tool.
+    modelSelectionSettings: true
+
+- id: tool-subagent-fork
+  name: tool-subagent
+  config:
+    provider: fork
+    toolName: subagent_fork
+    backgroundMode: one-shot
+
+# Subagent 模型选择（dsh subagent-model-selection-settings）：用户可
+# 在 settings 启用"让模型选子代理 provider/model"，并显式列出允许的
+# route 白名单。Plugin 同时注册 settings 命名空间
+# `subagent-model-selection`（被 settings-controller 自动暴露给前端
+# settings UI）和 session projection unit `subagentModelSelectionPolicy`
+#（由 session-controller 集中装配）。Phase B（tool-subagent 集成）落
+# 地后才真正影响工具行为；当前阶段 settings UI 可见、白名单校验生效。
+- id: subagent-model-selection-settings
+  name: subagent-model-selection-settings
+  config:
+    enabled: false
+
+# Workflow orchestration (2026-09-14 port of dsh packages/workflow/*).
+#
+# 4 dsh packages collapse to 6 Go packages:
+#   - core/workflow           : seam (events + 10 WorkflowErrorCode +
+#                                WorkflowError + IsFatalWorkflowError)
+#   - core/workflow-runtime   : goja lifecycle + WorkflowExecution
+#                                (the 5 script-side hooks)
+#   - core/workflow-worker    : WorkerRun settlement state machine +
+#                                Engine service providing workflowEngine
+#   - core/workflow-subagent-bridge : JS agent() ↔ subagent.Start adapter
+#   - interaction/tool-workflow : model-facing `workflow` tool
+#   - interaction/tool-ralph    : model-facing `ralph` tool
+#                                (RALPH_SCRIPT as Go string constant —
+#                                 byte-equivalent to dsh index.ts:88-175)
+#
+# Load order: workflow-worker provides "workflowEngine"; tool-workflow +
+# tool-ralph inject it. subagents + tools + systemPrompt are hard deps.
+- id: workflow-seam
+  name: workflow
+- id: workflow-runtime
+  name: workflow-runtime
+- id: workflow-worker
+  name: workflow-worker
+- id: workflow-subagent-bridge
+  name: workflow-subagent-bridge
+- id: tool-workflow
+  name: tool-workflow
+  config:
+    toolName: workflow
+    maxResultChars: 50000
+- id: tool-ralph
+  name: tool-ralph
+  config:
+    subagentProvider: spawn
+    maxRounds: 256
+    maxHandoffChars: 16384
+    maxResultChars: 16384
+
+# API 网关与 controllers 已迁移到 host/typert/{gateway,controllers}，见
+# cordis.yml 末尾的 Typert spine 块。
+
+# 凭据库（dsh credentials-local）：$GOHARNESS_HOME/.credentials.yaml 的
+# refs 段，按信任度分层——继承进程环境（只读、优先）> 托管文件（可写）>
+# <cwd>/.env > $GOHARNESS_HOME/.env（只读兜底）。适配器每次请求经
+# ctx.credentials 解析引用，轮换密钥无需重启。必须列在 llm-deepseek 之前。
+- id: credentials
+  name: credentials-local
+
+- id: llm
+  name: llm
+
+# 默认 model 路由：Agent entry point 在没有显式 model 时询问
+# ctx.agentDefaultModel.currentSelection()。settings 装载后此 section
+# 自动激活；无 settings 时 composition entry 永久生效。
+- id: agent-default-model
+  name: agent-default-model
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
+
+# Guard rails：协作式工具调用 deadline（声明 timeoutMs 的工具），加
+# 上 per-agent 重复工具调用检测（默认阈值 [3, 5, 8]）。两者均仅注入
+# 上下文，不阻止调用。
+- id: timeout-policy
+  name: timeout-policy
+
+- id: repeat-tool-reminder
+  name: repeat-tool-reminder
+  config:
+    thresholds: [3, 5, 8]
+    argumentsPreviewChars: 500
+
+# DeepSeek 官方端点（OpenAI 兼容 SSE）。密钥从 DEEPSEEK_API_KEY 环境变量读取。
+- id: llm-deepseek
+  name: llm-deepseek
+  config:
+    apiKeyEnv: DEEPSEEK_API_KEY
+
+# 注册表：插件可声明式声明各自拥有的 DeepSeek 顶层字段；llm-deepseek 在
+# 序列化基体之后调用本注册表的 prepare()。无依赖——任何想要扩展 DeepSeek
+# 请求的插件通过 ctx.deepseekLlmApiExtensions.register(field, provider)
+# 在 Apply 里挂上自己的提供者。
+- id: deepseek-llm-api-extensions
+  name: deepseek-llm-api-extensions
+
+# 官方 DeepSeek 请求增量上传会话日志：拥有 dsh_session_log 顶层字段
+# （session-log-deepseek/delivery-accepted 事件折叠成下一次请求的
+# afterSeq）。默认 enabled=false——让平台决定是否启用（dsh 默认
+# 同样不开启；bundle profile 可覆盖）。
+- id: session-log-deepseek
+  name: session-log-deepseek
+  config:
+    enabled: false
+
+# 确定性 mock 适配器：无 API 密钥时的演示与测试兜底（provider 名 "mock"）。
+- id: llm-mock
+  name: llm-mock
+
+# 多 provider 适配器（dsh llm-pi-ai 的缩减移植：仅 OpenAI 兼容 chat/completions）。
+# 休眠挂载——`providers` 字典来自本条 config 或 settings 的 `llm-pi-ai:` 段
+# （settings 按 route 覆盖，热重载）；零 route 时不注册任何路由。每个 route
+# 的 apiKeyEnv 每次请求经 ctx.credentials 解析。
+- id: llm-pi-ai
+  name: llm-pi-ai
+
+- id: tools
+  name: tools
+
+# 文件搜索工具（dsh tool-fs-search）：内嵌 ripgrep 二进制（per-platform
+# go:embed），注册 glob + grep 两个模型可见工具；通过 host/subprocess
+# 子进程调用。当前仅 windows-amd64 有内嵌二进制；其他平台 sync-ripgrep.sh。
+# 装载顺序：晚于 subprocess-local + tools。
+- id: tool-fs-search
+  name: tool-fs-search
+  config:
+    sampleOverCapGlobResults: false
+    globMaxResults: 100
+    grepMaxMatches: 250
+    grepMaxLineBytes: 2000
+    rawOutputMaxBytes: 20000000
+    graceMs: 3000
+    stderrMaxBytes: 65536
+    timeoutMs: 30000
+    searchMetaMaxBytes: 65536
+
+# Web 工具栈：ctx.web seam + search provider（DeepSeek）+ HTTP
+# fetch + 模型可见 web_search/web_fetch 工具。详细 schema 与 Validate 见
+# 各包 plugin.go；前端的 settings.* 端点由
+# host/typert/controllers/settings-controller 暴露 web /
+# web-search-deepseek 两个 namespace（plugin-owned，不
+# 在 settings-controller 的 wireNamespaces 白名单里）。
+#
+# 切换 search provider 改 settings.yaml 的 `web.searchProvider`（Web UI
+# 的网页搜索卡只管 DeepSeek，没有 provider 下拉，见 docs/web-search.md）。
+# 运行时也仍接受 $DSH_WEB_SEARCH_PROVIDER / $DSH_WEB_FETCH_PROVIDER 环境
+# 变量作为冷启动默认（首次启动覆盖 settings 之前的过渡期）。
+- id: web
+  name: web
+  config:
+    searchProvider: deepseek-official
+    fetchProvider: http
+
+- id: web-search-deepseek
+  name: web-search-deepseek
+  config:
+    apiKeyEnv: DEEPSEEK_API_KEY
+    baseURL: https://api.deepseek.com/anthropic/v1
+    model: deepseek-v4-flash
+    apiVersion: 2023-06-01
+    maxTokens: 4096
+    maxUses: 5
+
+- id: web-fetch-http
+  name: web-fetch-http
+  config:
+    maxResponseBytes: 5000000
+    maxBodyChars: 100000
+    timeoutMs: 30000
+    maxRedirects: 5
+    userAgent: 'go-harness/0.1.2-alpha.1 (+https://github.com/deepseek-ai)'
+
+# 模型可见的 web_download 工具背后的 HTTP 提供者。SSRF / 同源 redirect /
+# 公网 IP 钉死继承自 web-fetch-http 的策略原语（通过 core/web/webhttp
+# 共享包）；差异是 streaming 落盘 + 任意 MIME 接受 + 100 MiB 默认 cap。
+- id: web-download-http
+  name: web-download-http
+  config:
+    maxResponseBytes: 200000000  # 200 MiB（声明容量，覆盖 100 MiB 默认 body）
+    maxBytes: 104857600          # 100 MiB 默认 per-download cap
+    timeoutMs: 60000
+    maxRedirects: 5
+    userAgent: 'go-harness/0.1.2-alpha.1 (+https://github.com/deepseek-ai)'
+
+- id: tool-web
+  name: tool-web
+  config:
+    search: true
+    fetch: true
+    download: true
+    searchMaxResults: 8
+    searchMaxQueries: 4
+    searchTimeoutMs: 60000
+    fetchTimeoutMs: 30000
+    fetchMaxOutputChars: 200000
+    # web_fetch body format when the model omits `format`: text (stripped)
+    # | markdown (HTML→markdown with GFM tables) | html (raw passthrough).
+    fetchFormat: markdown
+    downloadTimeoutMs: 60000
+    downloadMaxBytes: 104857600  # 100 MiB
+
+# Session-history search tools (dsh @deepseek-ai/dsh-tool-session-query):
+# five model-facing tools (session_search, session_event_search,
+# session_trace, session_event_trace, session_event_read). The first
+# two are FTS5-driven (require session-query-sqlite); the remaining
+# three are registered as stubs returning "deferred to P3" until the
+# full base SessionQueryEngine lands. See
+# docs/plugin-port-manifest.md §2.4 tool-session-query for the deferred
+# scope. Must mount after `tools` (consumer of ctx.tools) and after
+# `systemPrompt` (registers the fixed prior-history guidance section).
+- id: tool-session-query
+  name: tool-session-query
+  config:
+    maxSearchResults: 100
+    searchTimeoutMs: 30000
+
+# Todo 子系统（dsh @deepseek-ai/dsh-tool-todo）：单 todo_write 工具 + 整个
+# 列表快照（last-write-wins 折叠）+ `todos` 投影 key 接通 Web composer 的
+# TodoPanel 条；allowParallelInProgress 控制 in_progress 同种并发上限（默认
+# true 与官方默认对齐）。
+- id: tool-todo
+  name: tool-todo
+  config:
+    allowParallelInProgress: true
+
+# Deliverables tool (dsh @deepseek-ai/dsh-tool-present, standard preset): `present`
+# declares existing files as final deliverables; a successful call appends
+# deliverables/presented and the Web client renders one file card per path.
+- id: tool-present
+  name: tool-present
+  config:
+    maxFiles: 8
+
+# Persistent PTY registry (dsh packages/terminal/terminal): owner-scoped
+# session registry + 8 error codes. PTY I/O backend lives in core/terminal-bash
+# (Commit 2). Must mount after `agent` (Inject: ["agents"] for live-owner check).
+- id: terminals
+  name: terminals
+
+# PTY I/O backend (dsh packages/terminal/terminal-bash): bash/pwsh shell
+# registry + sanitized scrollback + readiness polling. Mounts after
+# `terminals` (registry) and `subprocess-local` (PTY primitive).
+#
+# backendType: "shell" stays as the public wire-level name (dsh parity)
+# so tool calls like terminal_open({"type":"shell"}) keep working. The
+# shellDialect + shellPath override picks the underlying binary:
+#
+#   - shellDialect=bash  → /bin/bash on POSIX (no override needed)
+#   - shellDialect=pwsh  → "pwsh.exe" by default (PowerShell 7+ Core)
+#
+# On Windows dev boxes without PowerShell 7 installed (only 5.1
+# powershell.exe ships in-the-box), we override shellPath to the
+# built-in Windows PowerShell 5.1. The `-NoLogo -NoProfile` startup
+# args from pwshDefaults work identically on both versions. To use
+# PowerShell 7 if it's installed, drop the `shellPath` line — bash
+# resolveFromMap leaves it unset and pwshDefaults.Path wins.
+- id: terminal-bash
+  name: terminal-bash
+  config:
+    backendType: shell
+    shellDialect: pwsh
+    shellPath: powershell.exe
+    rows: 40
+    cols: 160
+    scrollbackLines: 10000
+    scrollbackMaxBytes: 4194304
+    maxReadBytes: 262144
+    pollIntervalMs: 50
+    exactProbeAfterMs: 150
+    idleSilenceMs: 3000
+    handoffGraceMs: 500
+    timeoutMs: 30000
+    disposeGraceMs: 3000
+
+# Persistent terminal tools (dsh packages/terminal/tool-terminal):
+# six model-facing tools (terminal_open / terminal_send / terminal_read /
+# terminal_signal / terminal_close / terminal_list) with bounded UTF-8
+# output, jobs-bg integration, and a system-prompt "tool:pty" section.
+# Mounts after terminals (registry consumer), tools (registry consumer),
+# systemPrompt (section injector), jobs (background mode).
+- id: tool-terminal
+  name: tool-terminal
+  config:
+    enableRunInBackground: true
+    maxResultBytes: 262144
+
+- id: agent
+  name: agent
+
+- id: agent-instructions
+  name: agent-instructions
+  config:
+    maxBytes: 65536
+
+- id: agent-loop
+  name: agent-loop
+  config:
+    # Opt-in legacy hard cap on a turn's tool-call rounds (9b178fe
+    # wire shape). Off by default (0) — matches dsh upstream, where
+    # runaway-turn protection is the agent/turn-stopping listener's
+    # job (see core/agent/agent.go TurnStoppingEvent). Set to a
+    # positive value to enable the STEP_LIMIT fallback for
+    # deployments that want belt-and-suspenders before a turn-stopping
+    # listener is in place. Per ctx (single value shared by all
+    # agents); per-agent override is a future addition.
+    legacyMaxSteps: 0
+
+# ─────────────────────────────────────────────────────────────────────────
+# Typert spine（dsh typert-registry / typert-loader / typert-gateway +
+# 五个 controller）。cordis.yml 已切到新结构；旧的 host/apiproxy 已退役。
+# 顺序敏感：typert-gateway 必须在 controllers 之前装载（controllers 的
+# Apply 调 gateway.Register）；controllers 必须在所有依赖服务
+# （sessions / agents / llm / storage / settings / subagents）之后装载。
+# ─────────────────────────────────────────────────────────────────────────
+
+# 通用子进程 seam（dsh subprocess）+ 本地实现（subprocess-local）：管理
+# 树级进程、credential-scrub env、按 spec 选择 stdio 模型（pipe/inherit/
+# collect）。tool-fs-search（ripgrep）等下游工具将消费此 seam。
+- id: subprocess-local
+  name: subprocess-local
+
+# === subagent-acp (dsh @deepseek-ai/dsh-subagent-acp) ===
+# 让 go-harness 通过 ACP 协议 spawn 外部进程（Claude Code / Codex / 任意
+# ACP agent）作为子代理。默认 disabled — 部署者按需打开。
+# 模型通过 tool-subagent 的 Provider 字段绑定；acp provider 自动挂载
+# `subagent_acp` tool（见下），LLM 与 in-process `subagent`/`subagent_fork`
+# 并列自选。
+#
+# 装载顺序：必须在 subprocess-local 之后（subagent-acp 的 PluginInject
+# 包含 "subprocess"）。如果先于 subprocess-local 挂载，subagent-acp 的
+# Apply 会卡在 Pending，直到 subprocess-local 注册了 "subprocess" 才会
+# 跑——这中间 tool-subagent-acp 的 Apply 已经跑完，发现 "acp" provider
+# 还没注册，log 一行 "subagent provider acp not registered yet" 然后挂
+# 监听器等 subagent-acp 后续 catch-up。功能正确但日志噪声 + 多余的延迟
+# 注册路径。把整个 acp 块移到 subprocess-local 之后即可让两个 entry 同
+# 步 Apply。
+- id: subagent-acp
+  name: subagent-acp
+  disabled: false
+  config:
+    providerName: acp
+    command: npx
+    args: ["-y","@agentclientprotocol/claude-agent-acp"]
+    permission: allow
+    env: {}
+    disposeEofGraceMs: 6000
+    disposeGraceMs: 3000
+
+# 仅当 subagent-acp 启用时才有意义；显式 disabled 防止误挂。
+- id: tool-subagent-acp
+  name: tool-subagent
+  disabled: false
+  config:
+    provider: acp
+    toolName: subagent_acp
+    backgroundMode: one-shot
+    # acp provider 没有 depthLimit capability（跨进程），必须用
+    # "provider-managed" 让递归预算由 provider 自行决定。
+    maxDepth: provider-managed
+
+- id: typert-registry
+  name: typert-registry
+
+- id: typert-loader
+  name: typert-loader
+
+- id: typert-gateway
+  name: typert-gateway
+
+# 目录选择器（host seam 的 browse 后端）。ui-directory-picker-browse client bundle
+# 占据 workspace-picker 的 directory-flow slot，调用 directoryPicker.list /
+# directoryPicker.createDirectory 两个 RPC。无显示器原生；纯 stdlib (os.ReadDir +
+# os.Mkdir) 列出 host 文件系统，让 web 前端逐级浏览/新建文件夹，路径选择体验。
+- id: directory-picker-browse
+  name: directory-picker-browse
+  config:
+    maxEntries: 1000
+
+# Controllers（顺序无关；每个独立持自己的依赖）。
+- id: session-controller
+  name: session-controller
+
+- id: settings-controller
+  name: settings-controller
+
+- id: workspace-controller
+  name: workspace-controller
+
+- id: subagent-controller
+  name: subagent-controller
+
+# Browser-side terminal Remote API (dsh @deepseek-ai/dsh-api-terminal-controller):
+# 10 terminal/* endpoints (shells / environment / list / create / retain /
+# follow stream / write / resize / rename / close) drive the sidebar
+# dropdown and the terminal tab. Mounted after subagent-controller;
+# depends on subprocess + agents + typertGateway.
+- id: terminal-controller
+  name: terminal-controller
+
+# Browser-side job Remote API (dsh 0.1.7 @deepseek-ai/dsh-api-job-controller):
+# job/list + job/follow streams and job/kill. dsh 0.1.7 moved jobs off
+# session/control. Depends on typertGateway + jobs (jobs-local).
+- id: job-controller
+  name: job-controller
+
+# Goal feature（Phase 3b）：同会话长期目标。goal-controller 顺带 provide
+# `goalRuntime`（per-session activation cache），其他三个 goal 包共享同一
+# 实例。order: ① controller 先 provide runtime；② driver/tools/command
+# 再消费。
+- id: goal-controller
+  name: goal-controller
+
+- id: goal-round-driver
+  name: goal-round-driver
+
+- id: tool-goal
+  name: tool-goal
+  config:
+    blockedAfterConsecutiveRounds: 3
+
+- id: command-goal
+  name: command-goal
+
+# Schedule（dsh 0.1.7 @deepseek-ai/dsh-schedule）：Host 拥有的存储域 `schedule`
+# 保存全部任务（after / at / every / daily / weekly / cron，title 必填），
+# 单个 Host runtime 到期后把提醒作为 follow-up 投递回原会话（冷会话按需
+# 恢复），投递历史默认保留 30 天 / 200 条。模型工具 schedule_create /
+# schedule_list / schedule_delete / schedule_update；浏览器经
+# schedule-controller 的 schedule/* Remote 管理。依赖 storage +
+# sessionPersistence（投递以会话落盘为确认）。
+- id: schedule
+  name: schedule
+
+# Browser-side schedule Remote（dsh 0.1.7 schedule/{catalog,list,update,
+# delete,history}）+ `schedule/changed` 线上事件桥。晚于 schedule 装载。
+- id: schedule-controller
+  name: schedule-controller
+
+- id: plugin-inventory
+  name: plugin-inventory
+
+# pluginManager (dsh 0.1.7 @deepseek-ai/dsh-plugin-manager), Go-implementable
+# subset: listPlugins = these top-level entries, listBundles = one read-only
+# "go-harness" pseudo bundle carrying them, setPluginEnabled rewrites the
+# entry's `disabled:` line here and answers restart-required. npm bundles
+# cannot be installed (inspect refuses every spec).
+- id: plugin-manager-controller
+  name: plugin-manager-controller
+
+# plugin_manager tool (list_plugins / list_bundles / set_plugin; each call needs
+# danger-full-access or approval). Disabled by default as in every dsh preset
+# but Creator.
+- id: tool-plugin-manager
+  name: tool-plugin-manager
+  disabled: true
+
+- id: llm-controller
+  name: llm-controller
+
+# 工作区文件管理 & 预览（dsh @deepseek-ai/dsh-api-workspace-files）：
+# 7 个 workspaceFiles.* RPC（stat / read / readBytes / readAll /
+# readRelated / list / changes 流式）+ 字节级 wire shape 对齐（参见
+# docs/plugin-port-manifest.md §2.3）。驱动 Sidebar `files` 文件树 +
+# `text` 文档预览 + ui-deliverables native-open 鉴权。
+- id: workspace-files-controller
+  name: workspace-files-controller
+
+# Per-turn changed files (dsh @deepseek-ai/dsh-workspace-changes): git snapshots at
+# turn start / end in a private object store (the repository is never touched)
+# plus whole-file captures around file-tool edits git does not cover; each
+# summary is announced by a workspace/changes event and served until the
+# session is disposed.
+- id: workspace-changes
+  name: workspace-changes
+
+# Host half of dsh @deepseek-ai/dsh-client-ui-deliverables: the
+# ui:deliverable-file-references prompt section and the /api/present.* and
+# /api/changes.* routes behind the changed-files card, the diff review tab, and
+# presented file cards. No Host desktop opener: open routes answer 409.
+- id: ui-deliverables
+  name: ui-deliverables
+
+# MCP resources (dsh @deepseek-ai/dsh-mcp-resources): list_mcp_resources /
+# list_mcp_resource_templates / read_mcp_resource, shared by every configured
+# MCP server and present only while one is registered (mcp-client rows
+# below register their servers). Must mount before the mcp-client rows.
+- id: mcp-resources
+  name: mcp-resources
+
+# MCP client (dsh @deepseek-ai/dsh-mcp-client): attach external
+# Model Context Protocol servers so their tools register on ctx.tools
+# under server-qualified public names (mcp__<serverName>__<tool>).
+# Zero enabled by default (dsh parity); each server gets its own
+# cordis.yml entry. Tools, plus resources through the mcp-resources row above
+# and the server instructions as an mcp:<serverName> prompt section; prompts
+# are not bridged.
+#
+# The `env` and `headers` map values support ${VAR} / $VAR expansion
+# against the host's ambient env (os.ExpandEnv). This lets users keep
+# their secret out of cordis.yml — point at the variable the harness
+# already sees, and the bridge forwards the value to the MCP subprocess.
+#
+# ─── Optional: minimax MCP server ──────────────────────────────────────
+# https://platform.minimax.cn/docs/guides/mcp-guide
+#
+# Requires `uvx minimax-mcp` (Python) or `npx -y minimax-mcp-js` (Node).
+# The harness picks the tool catalog (text_to_image, text_to_audio,
+# generate_video, ...) and exposes each under
+# `mcp__minimax__<rawName>`. image content blocks flow through the
+# attachment store (ctx.attachments) so the model sees the generated
+# PNG inline; the rest of the tool surface is tool-by-tool.
+#
+# Authentication: the subprocess reads MINIMAX_API_KEY from its env.
+# The block below forwards $DEEPSEEK_API_KEY_other (the harness already
+# sees this in its ambient env; the credential scrubber drops it from
+# the inherited env, but the explicit env override wins). Set
+# MINIMAX_MCP_BASE_PATH to any writable directory the subprocess can
+# use as its output dir.
+- id: mcp-minimax
+  name: mcp-client
+  disabled: true
+  config:
+    transport: stdio
+    serverName: minimax
+    # JS build (npm). The Python build (uvx minimax-mcp) was tried first
+    # but uvx needs PyPI access to install pydantic; npm registry is
+    # reachable from this machine, so JS is the path of least friction.
+    # Note: JS env-var name is `MINIMAX_RESOURCE_MODE`, NOT the Python
+    # `MINIMAX_API_RESOURCE_MODE`. Other env vars are the same.
+    command: npx
+    args: ['-y', 'minimax-mcp-js']
+    env:
+      MINIMAX_API_KEY: '${MINIMAX_API_KEY}'
+      MINIMAX_API_HOST: 'https://api.minimax.cn'
+      MINIMAX_RESOURCE_MODE: 'url'
+      MINIMAX_MCP_BASE_PATH: '${USERPROFILE}/.go-harness/mcp-output'
+    failOnStartupError: false   # don't block boot if npm is unreachable
+
+# Verify after enabling:
+#   1. boot log shows "registered tools count=N serverName=minimax"
+#   2. ctx.tools list includes mcp__minimax__text_to_image (and 8 more)
+#   3. send the model "用 minimax 文生图工具画一只红色熊猫" — the call
+#      lands on the subprocess, image bytes round-trip through
+#      canonical-base64 admission, and the composer renders the PNG.
+#
+# To fall back to the Python build (requires PyPI access):
+#   command: uvx
+#   args: ['minimax-mcp']
+# and rename `MINIMAX_RESOURCE_MODE` → `MINIMAX_API_RESOURCE_MODE`.
+#
+# ─── Other examples (commented out; copy + flip disabled) ───────────
+#
+# Filesystem MCP (npm; @modelcontextprotocol/server-filesystem):
+#   - id: mcp-filesystem
+#     name: mcp-client
+#     disabled: true
+#     config:
+#       transport: stdio
+#       serverName: fs
+#       command: npx
+#       args: ['-y', '@modelcontextprotocol/server-filesystem', '/tmp']
+#
+# Streamable-HTTP server (remote MCP gateway):
+#   - id: mcp-remote
+#     name: mcp-client
+#     disabled: true
+#     config:
+#       transport: streamable-http
+#       serverName: remote
+#       url: http://localhost:3000/mcp
+#       headers:
+#         Authorization: 'Bearer ${MCP_TOKEN}'

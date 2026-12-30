@@ -1,0 +1,79 @@
+# agent-presets/presets/standard/agent.cordis.yml
+# dsh @deepseek-ai/dsh-agent-presets: shipped standard preset.
+# Phase 1 兜底 — list every tool row the standard preset owns.
+# cordis.yml host composition tombstones these with disabled: true
+# (Phase 2 plumbing); they become reachable only via this preset.
+#
+# dsh parity: top-level `entries:` list. Nested groups land in a
+# follow-up phase when the user-authored CRUD arrives.
+#
+# Plugin-name audit (each id verified via grep loader.Register
+# source):
+#   fs, tool-str-replace-editor, tool-fs-search, subagent,
+#   subagent-spawn-in-process, subagent-fork-in-process,
+#   tool-subagent, tool-subagent-control,
+#   skill, skill-filesystem, tool-todo, jobs-local, tool-jobs,
+#   compaction-basic, compaction-tool-result-pruner, spill-local,
+#   spill-policy, commands, command-compact, command-feedback,
+#   persona, system-prompt, sandbox-policy, approval, tools,
+#   sessions, session-projection
+
+entries:
+  # File-system tools (Phase 1 owns these)
+  - id: fs
+  - id: tool-str-replace-editor
+  - id: tool-fs-search
+
+  # Subagent tooling (Phase 3 subagent — already shipped in host)
+  - id: subagent
+  - id: subagent-spawn-in-process
+  - id: subagent-fork-in-process
+  - id: tool-subagent
+    config:
+      provider: spawn
+      toolName: subagent
+      backgroundMode: continuable
+  - id: tool-subagent-control
+
+  # Skill discovery + rendering
+  - id: skill
+  - id: skill-filesystem
+  - id: tool-todo
+  - id: tool-present
+
+  # Background jobs surface (Phase 1 jobs + tool-jobs shipped)
+  - id: jobs-local
+  - id: tool-jobs
+
+  # Compaction + command surface
+  - id: compaction-basic
+    config:
+      auto: true
+  - id: compaction-tool-result-pruner
+  - id: spill-local
+  - id: spill-policy
+  - id: commands
+  - id: command-compact
+  - id: command-feedback
+
+  # Persona + system-prompt (preset-only)
+  - id: persona
+  - id: system-prompt
+  - id: plan-mode
+  - id: sandbox-policy
+
+  # Workflow orchestration (Phase 1.21 — workflow + ralph tools)
+  - id: workflow
+  - id: workflow-runtime
+  - id: workflow-worker
+  - id: workflow-subagent-bridge
+  - id: tool-workflow
+    config:
+      toolName: workflow
+      maxResultChars: 50000
+  - id: tool-ralph
+    config:
+      subagentProvider: spawn
+      maxRounds: 256
+      maxHandoffChars: 16384
+      maxResultChars: 16384

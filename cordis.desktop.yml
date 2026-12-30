@@ -1,0 +1,12 @@
+- id: base
+  include: cordis.yml
+  patches:
+    - id: webserver
+      config:
+        host: 127.0.0.1
+        port: 0
+    - id: frontend-static
+      disabled: true
+    # Keep the optional npm subprocess off in the default desktop profile.
+    - id: mcp-minimax
+      disabled: true

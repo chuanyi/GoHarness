@@ -1,0 +1,298 @@
+# Test config: mcp-client enabled against the local mock server
+- id: boot
+  name: boot
+
+- id: tools
+  name: tools
+
+- id: session
+  name: session
+
+- id: system-prompt
+  name: system-prompt
+
+- id: agent
+  name: agent
+
+- id: agent-loop
+  name: agent-loop
+
+- id: llm-mock
+  name: llm-mock
+
+- id: typert-registry
+  name: typert-registry
+
+- id: typert-loader
+  name: typert-loader
+
+- id: typert-gateway
+  name: typert-gateway
+
+- id: session-controller
+  name: session-controller
+
+- id: session-title
+  name: session-title
+
+- id: settings-file
+  name: settings-file
+
+- id: settings
+  name: settings
+
+- id: settings-controller
+  name: settings-controller
+
+- id: workspace-controller
+  name: workspace-controller
+
+- id: token-meter
+  name: token-meter
+
+- id: session-projection
+  name: session-projection
+
+- id: agent-default-model
+  name: agent-default-model
+
+- id: agent-instructions
+  name: agent-instructions
+
+- id: compaction
+  name: compaction
+
+- id: compaction-basic
+  name: compaction-basic
+
+- id: session-persistence
+  name: session-persistence
+
+- id: session-projection-cache
+  name: session-projection-cache
+
+- id: tool-todo
+  name: tool-todo
+
+- id: subagent
+  name: subagent
+
+- id: subagent-inprocess
+  name: subagent-inprocess
+
+- id: subagent-controller
+  name: subagent-controller
+
+- id: tool-subagent
+  name: tool-subagent
+
+- id: tool-subagent-control
+  name: tool-subagent-control
+
+- id: subagent-model-selection
+  name: subagent-model-selection
+
+- id: storage
+  name: storage
+
+- id: storage-domain
+  name: storage-domain
+
+- id: sandbox-policy
+  name: sandbox-policy
+
+- id: sandbox-local
+  name: sandbox-local
+
+- id: filesystem-sandbox
+  name: filesystem-sandbox
+
+- id: shell-env
+  name: shell-env
+
+- id: shell
+  name: shell
+
+- id: bash-sandbox
+  name: bash-sandbox
+
+- id: persona
+  name: persona
+
+- id: skill
+  name: skill
+
+- id: skill-filesystem
+  name: skill-filesystem
+
+- id: tool-skill
+  name: tool-skill
+
+- id: user-approval
+  name: user-approval
+
+- id: permission-presets
+  name: permission-presets
+
+- id: user-questions
+  name: user-questions
+
+- id: tool-ask-user
+  name: tool-ask-user
+
+- id: user-questions-controller
+  name: user-questions-controller
+
+- id: command-permission
+  name: command-permission
+
+- id: command-compact
+  name: command-compact
+
+- id: command-feedback
+  name: command-feedback
+
+- id: commands
+  name: commands
+
+- id: file-reference
+  name: file-reference
+
+- id: file-reference-local
+  name: file-reference-local
+
+- id: attachment
+  name: attachment
+
+- id: attachment-local
+  name: attachment-local
+
+- id: fs
+  name: fs
+
+- id: tool-fs-search
+  name: tool-fs-search
+
+- id: tool-str-replace-editor
+  name: tool-str-replace-editor
+
+- id: fs-observation-policy
+  name: fs-observation-policy
+
+- id: credentials
+  name: credentials
+
+- id: credentials-local
+  name: credentials-local
+
+- id: llm
+  name: llm
+
+- id: llm-retry
+  name: llm-retry
+
+- id: deepseek-llm-api-extensions
+  name: deepseek-llm-api-extensions
+
+- id: llm-pi-ai
+  name: llm-pi-ai
+
+- id: agent-presets
+  name: agent-presets
+
+- id: llm-controller
+  name: llm-controller
+
+- id: session-log-deepseek
+  name: session-log-deepseek
+
+- id: session-query
+  name: session-query
+
+- id: goal
+  name: goal
+
+- id: goal-round-driver
+  name: goal-round-driver
+
+- id: tool-goal
+  name: tool-goal
+
+- id: command-goal
+  name: command-goal
+
+- id: goal-controller
+  name: goal-controller
+
+- id: spill
+  name: spill
+
+- id: spill-local
+  name: spill-local
+
+- id: spill-policy
+  name: spill-policy
+
+- id: jobs-local
+  name: jobs-local
+
+- id: tool-jobs
+  name: tool-jobs
+
+- id: plan-mode
+  name: plan-mode
+
+- id: exit-plan-mode
+  name: exit-plan-mode
+
+- id: guard-repeat-tool-reminder
+  name: guard-repeat-tool-reminder
+
+- id: guard-timeout-policy
+  name: guard-timeout-policy
+
+- id: context-llm-pi-ai-protocols
+  name: context-llm-pi-ai-protocols
+
+- id: web
+  name: web
+
+- id: tool-web
+  name: tool-web
+
+- id: web-fetch-http
+  name: web-fetch-http
+
+- id: web-search-deepseek
+  name: web-search-deepseek
+
+- id: web-download-http
+  name: web-download-http
+
+- id: subprocess-local
+  name: subprocess-local
+
+- id: infra-httpserver
+  name: infra-httpserver
+
+- id: frontend-static
+  name: frontend-static
+
+- id: directory-picker-browse
+  name: directory-picker-browse
+
+- id: plugin-inventory
+  name: plugin-inventory
+
+- id: workspace-files-controller
+  name: workspace-files-controller
+
+# The MCP entry under test — wire it up against the local mock server.
+- id: mcp-mock
+  name: mcp-client
+  config:
+    transport: stdio
+    serverName: mock
+    command: mock-mcp-server.exe
+    args: []
+    failOnStartupError: true

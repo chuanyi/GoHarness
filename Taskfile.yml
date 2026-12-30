@@ -1,0 +1,68 @@
+version: '3'
+env:
+  GOWORK: 'off'
+tasks:
+  default:
+    cmds:
+      - task: verify
+  verify:
+    desc: Windows product, dependency, package and lint checks
+    cmds:
+      - pwsh -NoProfile -File scripts/verify.ps1
+  lint:
+    desc: Check both modules against LINT_BASE or run full lint when unset
+    cmds:
+      - pwsh -NoProfile -File scripts/verify.ps1 -Stage Lint
+  lint-full:
+    cmds:
+      - golangci-lint run --timeout=10m ./...
+      - cmd: golangci-lint run --timeout=10m ./...
+        dir: desktop
+  vet:
+    cmds:
+      - go vet ./...
+      - cmd: go vet ./...
+        dir: desktop
+  build:
+    cmds:
+      - go build -trimpath ./...
+      - cmd: go build -trimpath ./...
+        dir: desktop
+  test:
+    cmds:
+      - go test -count=1 -p=1 ./...
+      - cmd: go test -count=1 ./...
+        dir: desktop
+  portable:
+    cmds:
+      - pwsh -NoProfile -File scripts/verify.ps1 -Stage Portable
+  dependencies:
+    cmds:
+      - pwsh -NoProfile -File scripts/verify.ps1 -Stage Dependencies
+  coverage:
+    cmds:
+      - bash core/testkit/ci-coverage.sh
+  clean:
+    cmds:
+      - go clean -testcache
+  build-binary:
+    desc: Build go-harness.exe binary
+    cmds:
+      # modpatch applies patches/*.patch to pinned dependency copies under
+      # build/modpatch/ and writes build/go.patched.mod (go.mod itself is
+      # untouched). The goja patch re-enables the linker's dead-method
+      # elimination (~16 MiB). Fails loudly when a patch no longer applies.
+      - go run ./scripts/modpatch
+      # -s -w drops the symbol table and DWARF (~22 MiB); panic stack
+      # traces still work (pclntab stays), only delve debugging is lost.
+      - go build -trimpath -modfile=build/go.patched.mod -ldflags="-s -w" -o go-harness.exe ./cmd/go-harness
+
+  tui-e2e:
+    desc: Drive the real TUI binary in a pseudo console (cmd/tui-e2e scenarios)
+    cmds:
+      - go run ./cmd/tui-e2e
+
+  test-snapshot:
+    desc: 'Run Phase C.1 snapshot replay tests (target under 30s on Windows dev box)'
+    cmds:
+      - go test -short -count=1 -p=1 -timeout=60s ./core/testkit/... -run TestSnapshot

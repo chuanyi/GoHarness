@@ -1,0 +1,21 @@
+# go-harness TUI 启动配置（`go-harness -config cordis.tui.yml tui`）。
+#
+# 复用 cordis.yml 的整棵插件树（include），做以下修补：
+#   - webserver 改随机 loopback 端口（TUI 不需要固定端口；保留 HTTP 面
+#     以便以后 -attach / 浏览器旁观）
+#   - 不服务 Web 前端静态资源
+#   - 追加唯一的 TUI 插件 "tui"（Host 服务；见 docs/tui.md）
+- id: base
+  include: cordis.yml
+  patches:
+    - id: webserver
+      config:
+        host: 127.0.0.1
+        port: 0
+    - id: frontend-static
+      disabled: true
+    - id: mcp-minimax
+      disabled: true
+
+- id: tui
+  name: tui

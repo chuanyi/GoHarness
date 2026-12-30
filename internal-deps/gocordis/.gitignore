@@ -1,0 +1,14 @@
+# Binaries
+/gocordis-dev-app
+/gocordis-dev-app.exe
+*.exe
+*.test
+*.out
+
+# Go workspace files
+go.work
+go.work.sum
+
+# Editor / IDE
+.idea/
+.vscode/

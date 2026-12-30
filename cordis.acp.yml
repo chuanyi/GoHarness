@@ -1,0 +1,24 @@
+# go-harness 作为 ACP agent 的启动配置（`go-harness acp`，stdio JSON-RPC；见 docs/acp.md）。
+#
+# 复用 cordis.yml 的整棵插件树（include），修补：
+#   - webserver 改随机 loopback 端口（typert gateway 依赖该服务；ACP 进程不对外提供 Web 面）
+#   - 不服务 Web 前端静态资源
+#   - 追加 ACP 服务插件 "acp-server"
+# 同一个 GOHARNESS_HOME 上另起 `go-harness serve` 或 `tui -resume <id>` 即可查看 ACP 会话的完整 trace。
+- id: base
+  include: cordis.yml
+  patches:
+    - id: webserver
+      config:
+        host: 127.0.0.1
+        port: 0
+    - id: frontend-static
+      disabled: true
+
+- id: acp-server
+  name: acp-server
+  config:
+    # 会话的权限预设（/permission <preset>，session/new 与 session/load 都设）：
+    # danger-full-access 免审批（ACP 客户端负责隔离）；workspace-write 时 bash 等会经 session/request_permission 问客户端；
+    # 留空 = 宿主默认（settings.yaml 的 permission.defaultPreset）。
+    permissionPreset: danger-full-access

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="76 54 360 360" role="img" aria-label="GoHarness Agent">
+  <defs>
+    <mask id="terminal" maskUnits="userSpaceOnUse" x="96" y="199" width="320" height="186" mask-type="luminance">
+      <rect x="96" y="199" width="320" height="186" rx="48" fill="#FFF"/>
+      <path d="M176 254L217 292L176 330 M263 330H331"
+            fill="none" stroke="#000" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g fill="#6056C2">
+    <rect x="96" y="199" width="320" height="186" rx="48" mask="url(#terminal)"/>
+    <path d="M355 86
+             C361 116 370 125 400 131
+             C405 132 405 138 400 139
+             C370 145 361 154 355 184
+             C354 189 348 189 347 184
+             C341 154 332 145 302 139
+             C297 138 297 132 302 131
+             C332 125 341 116 347 86
+             C348 81 354 81 355 86Z"/>
+  </g>
+</svg>

@@ -1,0 +1,71 @@
+# Build-time patch for github.com/dop251/goja, applied by scripts/modpatch
+# (task build-binary). Format: see scripts/modpatch/main.go.
+#
+# Why: goja exposes Go methods to JS through reflect.Type.Method /
+# reflect.Value.Method. Any reachable call of that kind makes the Go linker
+# keep every exported method of every reachable type (dead-method
+# elimination off for the whole binary) — the lark SDK's tens of thousands of
+# generated methods alone cost ~13 MiB. The path is reachable from goja's own
+# init (Object.MarshalJSON -> JSON.stringify -> toValue -> objectGoReflect),
+# so callers cannot avoid it.
+#
+# Safe because core/workflow-runtime never hands Go values with methods to
+# JS (only maps, strings, func(goja.FunctionCall) and Promises). With this
+# patch, Go struct methods are invisible to scripts; fields still work.
+
+=== module github.com/dop251/goja v0.0.0-20260911104922-fabc3b8078ad
+=== file object_goreflect.go
+<<<<<<<
+func (o *objectGoReflect) _getMethod(jsName string) reflect.Value {
+	if o.methodsInfo != nil {
+		if idx, exists := o.methodsInfo.Methods[jsName]; exists {
+			return o.methodsValue.Method(idx)
+		}
+	}
+
+	return reflect.Value{}
+}
+=======
+func (o *objectGoReflect) _getMethod(jsName string) reflect.Value {
+	// go-harness modpatch: Go methods are not exposed to JS (see
+	// patches/goja-noreflectmethods.patch).
+	return reflect.Value{}
+}
+>>>>>>>
+<<<<<<<
+func (r *Runtime) buildMethodsInfo(t reflect.Type) (info *reflectMethodsInfo) {
+	n := t.NumMethod()
+	if n == 0 {
+		return &emptyMethodsInfo
+	}
+	info = new(reflectMethodsInfo)
+	info.Methods = make(map[string]int, n)
+	info.Names = make([]string, 0, n)
+	for i := 0; i < n; i++ {
+		method := t.Method(i)
+		name := method.Name
+		if !ast.IsExported(name) {
+			continue
+		}
+		if r.fieldNameMapper != nil {
+			name = r.fieldNameMapper.MethodName(t, method)
+			if name == "" {
+				continue
+			}
+		}
+
+		if _, exists := info.Methods[name]; !exists {
+			info.Names = append(info.Names, name)
+		}
+
+		info.Methods[name] = i
+	}
+	return
+}
+=======
+func (r *Runtime) buildMethodsInfo(t reflect.Type) (info *reflectMethodsInfo) {
+	// go-harness modpatch: Go methods are not exposed to JS (see
+	// patches/goja-noreflectmethods.patch).
+	return &emptyMethodsInfo
+}
+>>>>>>>

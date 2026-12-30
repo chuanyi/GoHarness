@@ -1,0 +1,15 @@
+{
+  "initial": [
+    {
+      "name": "echo",
+      "description": "Echo a string back",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {"type": "string"}
+        }
+      }
+    }
+  ],
+  "changes": []
+}

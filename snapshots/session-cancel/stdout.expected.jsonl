@@ -1,0 +1,4 @@
+{"type":"session/event","seq":1,"event":{"kind":"turn-start","turn":1}}
+{"type":"session/event","seq":2,"event":{"kind":"assistant-chunk","index":0,"text":"hello"}}
+{"type":"session/event","seq":3,"event":{"kind":"assistant-chunk","index":0,"text":" world"}}
+{"type":"session/event","seq":4,"event":{"kind":"turn-end","turn":1,"reason":{"kind":"aborted"}}}

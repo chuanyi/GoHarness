@@ -1,0 +1,7 @@
+name: session-multi-step
+profile: go-harness
+recorded: true
+hasModelTurn: true
+pinsHeader: true
+expectedPromptChanges: 0
+expectedHeaderChanges: 0

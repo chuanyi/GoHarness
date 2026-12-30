@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="GoHarness Agent">
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="#6056C2"/>
+  <rect x="96" y="199" width="320" height="186" rx="48" fill="#FFFFFF"/>
+  <path d="M176 254L217 292L176 330 M263 330H331"
+        fill="none" stroke="#6056C2" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M355 86
+           C361 116 370 125 400 131
+           C405 132 405 138 400 139
+           C370 145 361 154 355 184
+           C354 189 348 189 347 184
+           C341 154 332 145 302 139
+           C297 138 297 132 302 131
+           C332 125 341 116 347 86
+           C348 81 354 81 355 86Z" fill="#C5FAE7"/>
+</svg>

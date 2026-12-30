@@ -1,0 +1,11 @@
+# GoHarness Windows amd64 — third-party notices
+
+Keep LICENSE and licenses/ with both executables. GoHarness, including its terminal application mark, is distributed with the root [MIT license](LICENSE). Third-party rights remain with their respective owners.
+
+* [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/tree/477b4f420553e8a52c2fbccc464d7561b239c443) — [MIT](licenses/DeepSeek.txt). The locally modified Go port includes plugins, sessions, tools, models, prompts, presets and protocols. This revision is a reference for a port spanning multiple versions.
+* [gocordis](licenses/gocordis.txt) 848033f6ddfc7ae0304f7ea721419a098dea13e8 implements [Cordis](https://github.com/cordiverse/cordis/tree/8cc9e33fab69e2d0476d126baaf2acb24e6a6ab4) semantics in Go. See [Shigma’s notice](licenses/Cordis.txt).
+* Modified egoist/mygo e3f081e0ae88ece6ff62454a83cb1d22c76dec72 (native UI, input, Markdown and terminal) — [MIT](licenses/MyGo.txt), [loading](licenses/loading.md), [permissionflow](licenses/permissionflow.md). Shader packages adapt Ebitengine 16f18b0 under [Apache 2.0](licenses/shader.txt). See [Octicons](licenses/Octicons.txt) and [Unicode](licenses/Unicode.txt) for icons and CLDR 48.2.0 / Unihan 16.0.0 data.
+* Modified grindlemire/go-tui 920e0a0c3bf51ea5318c4b324231da748c2e3ed2 (input, layout, rendering, logging) — [MIT](licenses/Go-TUI.txt).
+* [Go runtime](licenses/Go-runtime.txt) and [module versions and original licenses](licenses/Go.md). The cli and desk labels identify linked modules, including goja with Lucent and V8 notices. Both clients also include [xxhash by Caleb Spare](licenses/go/github.com_klauspost_compress@v1.19.2/zstd/internal/xxhash/LICENSE.txt), vendored in klauspost/compress v1.19.2. Extra test-only notices are retained for reference.
+* Both programs embed ripgrep 14.1.1 Windows MSVC x64 — [license](licenses/ripgrep/LICENSE.txt), [source](licenses/ripgrep/NOTICE.txt), [dependencies](licenses/ripgrep/THIRD_PARTY_NOTICES.txt) including WHATWG, PCRE2 and Rust.
+* Desktop includes [Ghostty VT](licenses/Ghostty.txt) as an adjacent DLL. See [version, source, hash, dependencies and themes](licenses/terminal/README.md). System fonts, external shells, tools and model services are provided separately.

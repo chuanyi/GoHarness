@@ -1,0 +1,11 @@
+# Optional static assets supplied separately
+web-dist/
+.go-harness/
+*.exe
+build/
+*~
+.credentials.yaml
+.env
+.env.local
+node_modules/
+*.log

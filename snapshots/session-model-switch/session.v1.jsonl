@@ -1,0 +1,5 @@
+{"type":"session","id":"snap-switch-0001","createdAt":1,"cwd":"/tmp/snap-switch"}
+{"type":"turn/start","data":{"turn":1}}
+{"type":"request/header","data":{"reason":"series","header":{"model":"testkit-v1","provider":"testkit","tools":[]}}}
+{"type":"turn/end","data":{"turn":1,"reason":{"kind":"completed"}}}
+{"type":"request/header","data":{"reason":"change","header":{"model":"testkit-v2","provider":"testkit","tools":[]}}}

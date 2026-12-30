@@ -1,0 +1,6 @@
+{"type":"session","id":"snap-cancel-0001","createdAt":1,"cwd":"/tmp/snap-cancel"}
+{"type":"turn/start","data":{"turn":1}}
+{"type":"request/header","data":{"reason":"series","header":{"model":"testkit","provider":"testkit","tools":[{"name":"echo"}]}}}
+{"type":"assistant/chunk","time":2,"data":{"index":0,"text":"hello"}}
+{"type":"assistant/chunk","time":3,"data":{"index":0,"text":" world"}}
+{"type":"turn/end","data":{"turn":1,"reason":{"kind":"aborted","reason":{"kind":"user"}}}}
