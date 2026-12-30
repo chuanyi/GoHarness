@@ -11,12 +11,12 @@ import (
 func (a *desktop) renderDeliverables(c *ui.Context, it *client.Item) {
 	id := a.focusID
 	t := c.Theme()
-	ui.Column(c).FillWidth().MinWidth(0).Padding(0, 10).Radius(10).Border(1, t.Border).Label("交付物").Children(func() {
+	ui.Column(c).FillWidth().MinWidth(0).Padding(0, 10).Radius(10).Border(1, t.Border).Label(tr("交付物")).Children(func() {
 		for i, file := range it.Files {
 			name := filepath.Base(file.Path)
 			fileType := strings.ToUpper(strings.TrimPrefix(filepath.Ext(name), "."))
 			if fileType == "" {
-				fileType = "文件"
+				fileType = tr("文件")
 			}
 			color := deliverableTypeColor(t, fileType)
 			row := ui.Row(c.Key(i)).FillWidth().MinWidth(0).AlignItems(ui.Center).Padding(9, 0).Gap(9)
@@ -48,14 +48,14 @@ func (a *desktop) renderDeliverables(c *ui.Context, it *client.Item) {
 					ui.Text(c, metadata).FillWidth().MinWidth(0).FontSize(12).TextColor(t.TextMuted).
 						MaxLines(2).Ellipsis("…").Tooltip(metadata)
 				})
-				open := ui.SplitButton(c, "打开文件")
+				open := ui.SplitButton(c, tr("打开文件"))
 				open.Button.FontSize(12).Padding(0, 9).Height(30)
-				open.Arrow.Label("交付物操作").PopoverMenuButton(func(m *ui.Menu) {
+				open.Arrow.Label(tr("交付物操作")).PopoverMenuButton(func(m *ui.Menu) {
 					a.menuOpen = true
-					if m.Item("在资源管理器中显示").Chosen() {
+					if m.Item(tr("在资源管理器中显示")).Chosen() {
 						a.fileAction(id, file.Path, "reveal")
 					}
-					if m.Item("另存为").Chosen() {
+					if m.Item(tr("另存为")).Chosen() {
 						a.fileAction(id, file.Path, "save")
 					}
 				}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd})

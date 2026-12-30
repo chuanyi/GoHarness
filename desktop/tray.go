@@ -80,6 +80,8 @@ func (a *desktop) installTray() {
 	if runtime.GOOS == "linux" {
 		// AppIndicator needs a persistent menu, even before first activation.
 		tray.SetMenu(a.trayMenu(true))
+		off := mygo.App.OnLocaleChanged(func(string) { tray.SetMenu(a.trayMenu(true)) })
+		mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { off() })
 		return
 	}
 	tray.OnRightClick(func() {
@@ -98,15 +100,15 @@ func (a *desktop) canStartTrayChat() bool {
 }
 
 func (a *desktop) trayMenu(persistent bool) *mygo.Menu {
-	label := "显示主窗口"
+	label := tr("显示主窗口")
 	if persistent {
-		label = "显示 / 隐藏主窗口"
+		label = tr("显示 / 隐藏主窗口")
 	} else if a.win.IsVisible() && !a.win.IsMinimized() {
-		label = "隐藏主窗口"
+		label = tr("隐藏主窗口")
 	}
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: label, Click: func(*mygo.MenuItem, *mygo.Window) { toggleWorkbench(a.win) }},
-		{Label: "新建会话", Disabled: !persistent && !a.canStartTrayChat(), Click: func(*mygo.MenuItem, *mygo.Window) {
+		{Label: tr("新建会话"), Disabled: !persistent && !a.canStartTrayChat(), Click: func(*mygo.MenuItem, *mygo.Window) {
 			showWorkbench(a.win)
 			if a.canStartTrayChat() {
 				a.newChat()
@@ -114,6 +116,6 @@ func (a *desktop) trayMenu(persistent bool) *mygo.Menu {
 			}
 		}},
 		mygo.Separator(),
-		{Label: "退出 GoHarness", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
+		{Label: tr("退出 GoHarness"), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})
 }

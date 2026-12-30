@@ -91,19 +91,19 @@ func (a *desktop) inlineChildren(c *ui.Context, conv *client.Conversation, tasks
 			bad++
 		}
 	}
-	title := fmt.Sprintf("子代理  %d", n)
+	title := fmt.Sprintf(tr("子代理  %d"), n)
 	if run > 0 {
-		title += fmt.Sprintf("   ·   %d 运行中", run)
+		title += fmt.Sprintf(tr("   ·   %d 运行中"), run)
 	}
 	if bad > 0 {
-		title += fmt.Sprintf("   ·   %d 异常", bad)
+		title += fmt.Sprintf(tr("   ·   %d 异常"), bad)
 	}
 	if unknown > 0 {
-		title += fmt.Sprintf("   ·   %d 未知", unknown)
+		title += fmt.Sprintf(tr("   ·   %d 未知"), unknown)
 	}
 	complete := done == n
 	if complete {
-		title = fmt.Sprintf("%d 个子代理已完成", n)
+		title = fmt.Sprintf(tr("%d 个子代理已完成"), n)
 	}
 	state, exists := a.childViews[key]
 	if !exists || state.completed != complete && !hover {
@@ -144,16 +144,16 @@ func (a *desktop) inlineChildren(c *ui.Context, conv *client.Conversation, tasks
 			r := t.ref
 			name := childLabel(t, list)
 			short := strings.TrimPrefix(name, childName(r))
-			col, label, icon := th.TextMuted, "未知", "?"
+			col, label, icon := th.TextMuted, tr("未知"), "?"
 			switch t.status {
 			case childRunning:
-				col, label, icon = th.Accent, "运行中", "●"
+				col, label, icon = th.Accent, tr("运行中"), "●"
 			case childFailed:
-				col, label, icon = th.Danger, "失败", "!"
+				col, label, icon = th.Danger, tr("失败"), "!"
 			case childCancelled:
-				label, icon = "已取消", "–"
+				label, icon = tr("已取消"), "–"
 			case childCompleted:
-				label, icon = "已完成", "✓"
+				label, icon = tr("已完成"), "✓"
 			}
 			row := sidebarButton(c.Key(r.ID), name+" · "+label).FillWidth().Height(31).Padding(0, 8, 0, 28).Tooltip(name)
 			row.Children(func() {
@@ -171,9 +171,9 @@ func (a *desktop) inlineChildren(c *ui.Context, conv *client.Conversation, tasks
 			}
 		}
 		if n > 3 {
-			more := fmt.Sprintf("查看全部 %d 项", n)
+			more := fmt.Sprintf(tr("查看全部 %d 项"), n)
 			if state.all {
-				more = "仅看前三项"
+				more = tr("仅看前三项")
 			}
 			b := sidebarButton(c.Key("more"), more).FillWidth().Height(27).Padding(0, 8, 0, 48)
 			b.Children(func() { ui.Text(c, more).FontSize(12).TextColor(th.TextMuted) })

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 )
@@ -44,9 +45,9 @@ func (a *desktop) projectLabel(path string) string {
 
 func (a *desktop) newChatLabel(path string) string {
 	if path == "" {
-		return "打开项目文件夹"
+		return tr("打开项目文件夹")
 	}
-	return "在 " + a.projectLabel(path) + " 中新建会话"
+	return fmt.Sprintf(tr("在 %s 中新建会话"), a.projectLabel(path))
 }
 
 // Compare shortest directory suffixes across the whole group. Siblings with

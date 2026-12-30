@@ -14,9 +14,9 @@ type approvalPreview struct {
 }
 
 func previewApproval(tool, raw, cwd string) approvalPreview {
-	fallback := approvalPreview{title: "工具需要批准 · " + tool}
+	fallback := approvalPreview{title: tr("工具需要批准 · ") + tool}
 	if cwd != "" {
-		fallback.location = "所属工作区 · " + cwd
+		fallback.location = tr("所属工作区 · ") + cwd
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal([]byte(raw), &fields) != nil {
@@ -39,12 +39,12 @@ func previewApproval(tool, raw, cwd string) approvalPreview {
 		if !ok || strings.TrimSpace(command) == "" {
 			return fallback
 		}
-		p.title = "运行命令 · " + tool
+		p.title = tr("运行命令 · ") + tool
 		dir, _ := take("workdir")
 		if cwd != "" {
-			p.location = "工作目录 · " + shell.CanonicalWorkdir(dir, cwd)
+			p.location = tr("工作目录 · ") + shell.CanonicalWorkdir(dir, cwd)
 		} else if dir != "" {
-			p.location = "指定目录 · " + dir
+			p.location = tr("指定目录 · ") + dir
 		}
 		body = command
 	case "write", "edit", "read":
@@ -59,9 +59,9 @@ func previewApproval(tool, raw, cwd string) approvalPreview {
 				return fallback
 			}
 			if content == "" {
-				content = "（空文件）"
+				content = tr("（空文件）")
 			}
-			p.title = "写入文件 · " + path
+			p.title = tr("写入文件 · ") + path
 			body = content
 		case "edit":
 			old, ok := take("old_string")
@@ -69,10 +69,10 @@ func previewApproval(tool, raw, cwd string) approvalPreview {
 			if !ok || !okNext {
 				return fallback
 			}
-			p.title = "修改文件 · " + path
+			p.title = tr("修改文件 · ") + path
 			body = "−  " + strings.ReplaceAll(old, "\n", "\n−  ") + "\n+  " + strings.ReplaceAll(next, "\n", "\n+  ")
 		case "read":
-			p.title = "读取文件 · " + path
+			p.title = tr("读取文件 · ") + path
 			body = path
 		}
 	case "permission_preset":
@@ -80,7 +80,7 @@ func previewApproval(tool, raw, cwd string) approvalPreview {
 		if !ok || preset == "" {
 			return fallback
 		}
-		p.title = "更改会话权限"
+		p.title = tr("更改会话权限")
 		body = preset
 	default:
 		return fallback
@@ -89,18 +89,18 @@ func previewApproval(tool, raw, cwd string) approvalPreview {
 	mode, _ := take("sandbox_permissions")
 	why, _ := take("justification")
 	if mode != "" {
-		lines = append(lines, "申请权限 · "+mode)
+		lines = append(lines, tr("申请权限 · ")+mode)
 		if why != "" {
 			p.escalationReason = "escalate sandbox to " + mode + ": " + why
 		}
 	}
 	if why != "" {
-		lines = append(lines, "申请理由 · "+why)
+		lines = append(lines, tr("申请理由 · ")+why)
 	}
 	if desc, ok := take("description"); ok && desc != "" {
-		lines = append(lines, "说明 · "+desc)
+		lines = append(lines, tr("说明 · ")+desc)
 	}
-	for _, flag := range []struct{ key, label string }{{"replace_all", "替换所有匹配项"}, {"run_in_background", "在后台运行"}} {
+	for _, flag := range []struct{ key, label string }{{"replace_all", tr("替换所有匹配项")}, {"run_in_background", tr("在后台运行")}} {
 		if string(fields[flag.key]) == "true" {
 			lines = append(lines, flag.label)
 			delete(fields, flag.key)

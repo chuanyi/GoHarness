@@ -306,7 +306,7 @@ func (a *desktop) refreshSessions() {
 
 func (a *desktop) pickFolder() {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent: a.win, Title: "打开项目文件夹", DefaultPath: a.focusPath, Directory: true,
+		Parent: a.win, Title: tr("打开项目文件夹"), DefaultPath: a.focusPath, Directory: true,
 	})
 	if err != nil {
 		a.status = err.Error()
@@ -508,9 +508,9 @@ func submissionFailure(err error, prepared bool) string {
 	}
 	var remote *client.RemoteError
 	if prepared && !errors.As(err, &remote) {
-		return fmt.Sprintf("未确认是否受理，请先核对会话记录，避免重复发送。%v", err)
+		return fmt.Sprintf(tr("未确认是否受理，请先核对会话记录，避免重复发送。%v"), err)
 	}
-	return fmt.Sprintf("发送失败：%v", err)
+	return fmt.Sprintf(tr("发送失败：%v"), err)
 }
 
 func (a *desktop) submit(mode string) {
@@ -662,7 +662,7 @@ func (a *desktop) stopTurn(conv *client.Conversation) {
 	a.call("session.cancel", map[string]string{"sessionId": id}, nil, func(err error) {
 		if err != nil {
 			delete(a.stopping, id)
-			a.status = "停止失败：" + err.Error()
+			a.status = tr("停止失败：") + err.Error()
 		}
 	})
 }
@@ -675,7 +675,7 @@ func (a *desktop) renameSession() {
 	a.renaming, a.renameOpen = "", false
 	a.call("session.rename", map[string]string{"sessionId": id, "title": title}, nil, func(err error) {
 		if err != nil {
-			a.status = "重命名失败：" + err.Error()
+			a.status = tr("重命名失败：") + err.Error()
 			return
 		}
 		if conv := a.conversation(); conv != nil && conv.ID == id {

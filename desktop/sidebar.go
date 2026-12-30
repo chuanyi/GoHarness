@@ -119,7 +119,7 @@ func (a *desktop) sidebarRows() []sidebarRow {
 				title = conv.Title
 			}
 			if title == "" {
-				title = "新聊天"
+				title = tr("新聊天")
 			}
 			if !projectMatches && !strings.Contains(strings.ToLower(title), query) {
 				continue
@@ -152,10 +152,10 @@ func (a *desktop) navigation(c *ui.Context) {
 				ui.Image(c, goHarnessIcon).Size(26, 26).Shrink(0)
 				ui.Text(c, "GoHarness").FontSize(17).FontWeight(680)
 			})
-			if desktopIconButton(c, scheduleIcon, "全局调度", 29, 30).Disabled(!a.hasCapability("schedule/catalog")).Clicked() {
+			if desktopIconButton(c, scheduleIcon, tr("全局调度"), 29, 30).Disabled(!a.hasCapability("schedule/catalog")).Clicked() {
 				a.openSchedules("")
 			}
-			if desktopIconButton(c, searchIcon, "搜索会话", 29, 30).Tooltip("搜索会话  Ctrl+F").Clicked() {
+			if desktopIconButton(c, searchIcon, tr("搜索会话"), 29, 30).Tooltip(tr("搜索会话  Ctrl+F")).Clicked() {
 				if a.searchOpen && !a.pendingOnly {
 					a.closeSearch()
 				} else {
@@ -164,23 +164,23 @@ func (a *desktop) navigation(c *ui.Context) {
 			}
 		})
 		path := a.newChatPath()
-		newChat := sidebarButton(c, "新建会话").FillWidth().Height(34).
+		newChat := sidebarButton(c, tr("新建会话")).FillWidth().Height(34).
 			Tooltip(a.newChatLabel(path) + "  Ctrl+N").Disabled(a.store == nil || a.creating)
 		newChat.Children(func() {
 			sidebarIcon(c, composeIcon)
-			ui.Text(c, "新建会话").FontWeight(600)
+			ui.Text(c, tr("新建会话")).FontWeight(600)
 		})
 		if newChat.Clicked() {
 			a.create(path)
 		}
 		if a.searchOpen {
 			if a.pendingOnly {
-				if ghost(c, "搜索已暂停 · 返回全部").FillWidth().Height(32).Clicked() {
+				if ghost(c, tr("搜索已暂停 · 返回全部")).FillWidth().Height(32).Clicked() {
 					a.openSearch()
 				}
 			} else {
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-					field := ui.TextInput(c, &a.search).Label("搜索项目或会话标题").Placeholder("搜索项目或会话标题").Search().Grow(1).MinWidth(0)
+					field := ui.TextInput(c, &a.search).Label(tr("搜索项目或会话标题")).Placeholder(tr("搜索项目或会话标题")).Search().Grow(1).MinWidth(0)
 					if a.searchFocus {
 						field.Focus()
 						a.searchFocus = false
@@ -194,7 +194,7 @@ func (a *desktop) navigation(c *ui.Context) {
 						a.win.Invalidate()
 						return true
 					})
-					if a.search != "" && desktopIconButton(c, closeIcon, "清除搜索", 26, 30).Clicked() {
+					if a.search != "" && desktopIconButton(c, closeIcon, tr("清除搜索"), 26, 30).Clicked() {
 						a.search = ""
 						a.searchFocus = true
 					}
@@ -202,19 +202,19 @@ func (a *desktop) navigation(c *ui.Context) {
 			}
 		}
 		ui.Row(c).PaddingX(5).AlignItems(ui.Center).Children(func() {
-			small(c, "项目")
+			small(c, tr("项目"))
 			ui.Spacer(c)
-			if ghost(c, "＋").PaddingX(6).Height(27).Label("打开项目文件夹").Tooltip("打开项目文件夹").Disabled(a.store == nil || a.creating).Clicked() {
+			if ghost(c, "＋").PaddingX(6).Height(27).Label(tr("打开项目文件夹")).Tooltip(tr("打开项目文件夹")).Disabled(a.store == nil || a.creating).Clicked() {
 				a.pickFolder()
 			}
 		})
 		list, rows := a.navigationRows()
 		if a.pendingOnly && len(rows) == 0 {
-			small(c, "暂无待处理会话")
+			small(c, tr("暂无待处理会话"))
 		} else if len(rows) == 0 && strings.TrimSpace(a.search) != "" {
-			small(c, "未找到匹配的项目或会话")
+			small(c, tr("未找到匹配的项目或会话"))
 		} else if a.archived && len(rows) == 0 {
-			small(c, "暂无归档会话")
+			small(c, tr("暂无归档会话"))
 		}
 		list.Key = func(i int) any { return rows[i].key }
 		ui.List(c.Key(list), list, len(rows), func(i int) {
@@ -224,7 +224,7 @@ func (a *desktop) navigation(c *ui.Context) {
 				a.sessionRow(c, row)
 			case row.more != 0:
 				key := pathKey(row.group.project.Path)
-				if ghost(c, "展开显示").Tooltip(fmt.Sprintf("还有 %d 条聊天", row.more)).
+				if ghost(c, tr("展开显示")).Tooltip(fmt.Sprintf(tr("还有 %d 条聊天"), row.more)).
 					TextColor(t.TextMuted).Justify(ui.Start).FillWidth().Padding(5, 35).Clicked() {
 					a.sideList.HoldPlace()
 					a.projectLimits[key] = max(projectPageSize, a.projectLimits[key]) + projectPageSize
@@ -320,17 +320,17 @@ func (a *desktop) openSearch() {
 // Keep the modal opener on the current editor for pointer activation.
 // Keyboard navigation still gives the button focus.
 func settingsButton(c *ui.Context) ui.Element {
-	return desktopIconButton(c, settingsIcon, "系统设置", 27, 30).Tooltip("系统设置  Ctrl+,").KeepFocus()
+	return desktopIconButton(c, settingsIcon, tr("系统设置"), 27, 30).Tooltip(tr("系统设置  Ctrl+,")).KeepFocus()
 }
 
 func (a *desktop) sidebarFilters(c *ui.Context) {
 	ui.Row(c).FillWidth().Padding(5, 0, 0, 0).AlignItems(ui.Center).Gap(5).
 		BorderWidth(1, 0, 0, 0).BorderColor(c.Theme().Border).Children(func() {
-		pending := "待处理"
+		pending := tr("待处理")
 		if a.store != nil && len(a.store.Asks) != 0 {
-			pending = fmt.Sprintf("待处理 %d", len(a.store.Asks))
+			pending = fmt.Sprintf(tr("待处理 %d"), len(a.store.Asks))
 		}
-		for i, label := range []string{"全部", pending, "归档"} {
+		for i, label := range []string{tr("全部"), pending, tr("归档")} {
 			selected := (i == 0 && !a.pendingOnly && !a.archived) || (i == 1 && a.pendingOnly) || (i == 2 && a.archived)
 			button := ghost(c.Key(i), label).Height(30).PaddingX(5).FontSize(12)
 			if selected {
@@ -356,9 +356,9 @@ func (a *desktop) sessionBadge(row *client.SessionSummary, t *ui.Theme) (label s
 	}
 	if ask := a.pending(row.SessionID, func(*client.Ask) bool { return true }); ask != nil {
 		if ask.Kind == client.AskQuestion {
-			return "待回答", sessionQuestionIcon, questionColor
+			return tr("待回答"), sessionQuestionIcon, questionColor
 		}
-		return "待审批", sessionApprovalIcon, approvalColor
+		return tr("待审批"), sessionApprovalIcon, approvalColor
 	}
 	state := a.activity[row.SessionID]
 	running := row.Running
@@ -367,13 +367,13 @@ func (a *desktop) sessionBadge(row *client.SessionSummary, t *ui.Theme) (label s
 	}
 	conv := a.conversation()
 	if running || (conv != nil && conv.ID == row.SessionID && conv.Running) {
-		return "运行中", sessionRunningIcon, t.Accent
+		return tr("运行中"), sessionRunningIcon, t.Accent
 	}
 	if state.failure != "" || (conv != nil && conv.ID == row.SessionID && conv.TurnOutcome == "error") {
-		return "失败", sessionFailureIcon, t.Danger
+		return tr("失败"), sessionFailureIcon, t.Danger
 	}
 	if a.views[row.SessionID].Draft != "" || len(a.attachments[row.SessionID]) > 0 {
-		return "草稿", sessionDraftIcon, draftColor
+		return tr("草稿"), sessionDraftIcon, draftColor
 	}
 	return "", nil, ui.Transparent
 }
@@ -426,7 +426,7 @@ func (a *desktop) sessionRow(c *ui.Context, row sidebarRow) {
 		}
 		shown := bar.Hovered() || bar.FocusWithin()
 		sidebarRowActions(c, 10, 0, background, shown, func() {
-			more := desktopIconButton(c, moreIcon, "会话操作 "+row.title, 25, 28)
+			more := desktopIconButton(c, moreIcon, tr("会话操作 ")+row.title, 25, 28)
 			more.PopoverMenuButton(menu)
 			if !shown {
 				more.PassThrough()
@@ -440,11 +440,11 @@ func (a *desktop) projectRow(c *ui.Context, row sidebarRow) {
 	key := pathKey(w.Path)
 	pref := a.projectPrefs[key]
 	title := a.projectLabel(w.Path)
-	verb, icon := "展开", folderIcon
+	verb, icon := tr("展开"), folderIcon
 	if row.expanded {
-		verb, icon = "收起", folderOpenIcon
+		verb, icon = tr("收起"), folderOpenIcon
 	}
-	summary := fmt.Sprintf("%s，%d 条聊天，%s", title, len(row.group.sessions), w.Path)
+	summary := fmt.Sprintf(tr("%s，%d 条聊天，%s"), title, len(row.group.sessions), w.Path)
 	// MyGo overlays the scroll thumb on the list's right edge.
 	bar := ui.Row(c).FillWidth().AlignItems(ui.Center).Radius(8).Padding(0, 12, 0, 0)
 	background := workbenchColors(c).frame
@@ -456,7 +456,7 @@ func (a *desktop) projectRow(c *ui.Context, row sidebarRow) {
 		bar.ContextMenu(func(m *ui.Menu) { a.projectMenu(m, row.group) })
 	}
 	bar.Children(func() {
-		toggle := sidebarButton(c, verb+"项目 "+title).Grow(1).MinWidth(0).Height(32).Description(summary)
+		toggle := sidebarButton(c, verb+tr("项目 ")+title).Grow(1).MinWidth(0).Height(32).Description(summary)
 		toggle.Children(func() {
 			sidebarIcon(c, icon)
 			if hint := a.projectHint(w.Path); hint != "" {
@@ -475,7 +475,7 @@ func (a *desktop) projectRow(c *ui.Context, row sidebarRow) {
 				Children(func() {
 					ui.Column(c).Gap(4).Children(func() {
 						ui.Text(c, title).FontWeight(650)
-						small(c, fmt.Sprintf("%d 条聊天", len(row.group.sessions)))
+						small(c, fmt.Sprintf(tr("%d 条聊天"), len(row.group.sessions)))
 						if w.Path != "" {
 							small(c, w.Path)
 						}
@@ -499,11 +499,11 @@ func (a *desktop) projectRow(c *ui.Context, row sidebarRow) {
 			}
 			shown := bar.Hovered() || bar.FocusWithin()
 			sidebarRowActions(c, 12, 2, background, shown, func() {
-				more := sidebarButton(c, "项目操作 "+title).Width(27).Height(30).Padding(0).
-					Justify(ui.Center).Tooltip("项目操作")
+				more := sidebarButton(c, tr("项目操作 ")+title).Width(27).Height(30).Padding(0).
+					Justify(ui.Center).Tooltip(tr("项目操作"))
 				more.Children(func() { sidebarIcon(c, moreIcon) })
 				more.PopoverMenuButton(func(m *ui.Menu) { a.projectMenu(m, row.group) })
-				create := sidebarButton(c, "在 "+title+" 新建聊天").Width(27).Height(30).Padding(0).
+				create := sidebarButton(c, fmt.Sprintf(tr("在 %s 新建聊天"), title)).Width(27).Height(30).Padding(0).
 					Justify(ui.Center).Disabled(a.creating).Tooltip(a.newChatLabel(w.Path))
 				create.Children(func() { sidebarIcon(c, composeIcon) })
 				if !shown {

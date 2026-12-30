@@ -182,19 +182,19 @@ func (a *desktop) transcriptRows(conv *client.Conversation) []transcriptRow {
 
 func turnDurationLabel(timing client.TurnTiming) string {
 	if timing.Started <= 0 || timing.Ended < timing.Started {
-		return "查看本轮过程"
+		return tr("查看本轮过程")
 	}
 	seconds := (timing.Ended - timing.Started) / 1000
 	if seconds < 60 {
-		return fmt.Sprintf("用时 %d 秒", seconds)
+		return fmt.Sprintf(tr("用时 %d 秒"), seconds)
 	}
-	return fmt.Sprintf("用时 %d 分 %d 秒", seconds/60, seconds%60)
+	return fmt.Sprintf(tr("用时 %d 分 %d 秒"), seconds/60, seconds%60)
 }
 
 func (g *turnGroup) title() string {
 	label := turnDurationLabel(g.timing)
 	if g.operations > 0 {
-		return fmt.Sprintf("%s · %d 次操作", label, g.operations)
+		return fmt.Sprintf(tr("%s · %d 次操作"), label, g.operations)
 	}
 	return label
 }

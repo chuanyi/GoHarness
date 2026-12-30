@@ -65,13 +65,13 @@ func (a *desktop) renderInspector(c *ui.Context, maxWidth float32, resizable boo
 		BorderWidth(0, 0, 0, 1).BorderColor(c.Theme().Border).Children(func() {
 		ui.Row(c).Height(sessionHeaderHeight).Shrink(0).FillWidth().AlignItems(ui.Center).PaddingX(7).Gap(1).
 			BorderWidth(0, 0, 1, 0).BorderColor(c.Theme().Border).Children(func() {
-			ui.Row(c).Role(ui.RoleTabList).Label("检查区页签").AlignItems(ui.Center).Gap(1).Children(func() {
+			ui.Row(c).Role(ui.RoleTabList).Label(tr("检查区页签")).AlignItems(ui.Center).Gap(1).Children(func() {
 				for _, tab := range []inspectorTab{inspectorFiles, inspectorChanges, inspectorShell} {
 					active := tab == a.activeInspectorTab()
-					b := ghost(c.Key(tab), string(tab)).Role(ui.RoleTab).AccessSelected(active).
+					b := ghost(c.Key(tab), tr(string(tab))).Role(ui.RoleTab).AccessSelected(active).
 						FontSize(13).Height(30).PaddingX(8).Disabled(!a.canUseInspectorTab(tab))
 					if tab == inspectorShell {
-						b.Tooltip("终端  Ctrl+`")
+						b.Tooltip(tr("终端  Ctrl+`"))
 					}
 					if active {
 						b.Background(workbenchColors(c).selected).TextColor(workbenchColors(c).accent).FontWeight(650)
@@ -90,7 +90,7 @@ func (a *desktop) renderInspector(c *ui.Context, maxWidth float32, resizable boo
 				}
 			})
 			ui.Spacer(c)
-			if desktopIconButton(c, closeIcon, "关闭检查区", 28, 30).Clicked() {
+			if desktopIconButton(c, closeIcon, tr("关闭检查区"), 28, 30).Clicked() {
 				a.closeInspector()
 			}
 		})
@@ -100,7 +100,7 @@ func (a *desktop) renderInspector(c *ui.Context, maxWidth float32, resizable boo
 		}
 		tab := a.activeInspectorTab()
 		if !a.canUseInspectorTab(tab) {
-			ui.Text(c, "当前连接未提供此功能").Padding(14)
+			ui.Text(c, tr("当前连接未提供此功能")).Padding(14)
 			return
 		}
 		switch tab {
@@ -125,7 +125,7 @@ func (a *desktop) renderInspector(c *ui.Context, maxWidth float32, resizable boo
 				if conv.ChangeFailureTurn > 0 {
 					a.captureNotice(c, conv.ChangeFailureTurn)
 				} else {
-					ui.Text(c, "暂无文件变更").Padding(14)
+					ui.Text(c, tr("暂无文件变更")).Padding(14)
 				}
 				return
 			}

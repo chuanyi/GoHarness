@@ -64,8 +64,8 @@ func (a *desktop) renderProviderDirectory(c *ui.Context, p *settingsPanel) {
 	if ns == nil {
 		return
 	}
-	ui.Text(c, "兼容 API 提供方").FontWeight(650)
-	if ui.Button(c, "添加模型提供方").Disabled(p.busy || !p.writable).Clicked() {
+	ui.Text(c, tr("兼容 API 提供方")).FontWeight(650)
+	if ui.Button(c, tr("添加模型提供方")).Disabled(p.busy || !p.writable).Clicked() {
 		p.providerEdit = makeProviderForm(ns, "")
 		p.note, p.success = "", ""
 	}
@@ -76,7 +76,7 @@ func (a *desktop) renderProviderDirectory(c *ui.Context, p *settingsPanel) {
 	}
 	slices.Sort(ids)
 	for _, id := range ids {
-		if ghost(c.Key(id), "编辑提供方 "+id).Disabled(p.busy || !p.writable).Clicked() {
+		if ghost(c.Key(id), tr("编辑提供方 ")+id).Disabled(p.busy || !p.writable).Clicked() {
 			p.providerEdit = makeProviderForm(ns, id)
 			p.note, p.success = "", ""
 		}
@@ -85,33 +85,33 @@ func (a *desktop) renderProviderDirectory(c *ui.Context, p *settingsPanel) {
 
 func (a *desktop) renderProviderForm(c *ui.Context, p *settingsPanel) {
 	f := p.providerEdit
-	ui.Text(c, "兼容 API 提供方").FontWeight(650)
+	ui.Text(c, tr("兼容 API 提供方")).FontWeight(650)
 	field := func(label, placeholder string, value *string, disabled bool) {
 		small(c, label)
 		ui.TextInput(c, value).Label(label).Placeholder(placeholder).FillWidth().Disabled(disabled || p.busy)
 	}
-	field("提供方 ID", "例如 local-api", &f.id, f.existing)
-	field("显示名称", "可选", &f.name, false)
-	field("API 地址", "https://example.com/v1", &f.endpoint, false)
-	ui.Select(c, &f.protocol, []string{"openai-completions", "openai-responses", "anthropic-messages"}).Label("API 协议").FillWidth().Disabled(p.busy)
-	field("凭证引用名", "可选，密钥值在凭证页管理", &f.keyRef, false)
-	ui.TextArea(c, &f.modelIDs).Label("模型 ID 列表").Placeholder("每行一个模型 ID").Height(62).FillWidth().Disabled(p.busy)
+	field(tr("提供方 ID"), tr("例如 local-api"), &f.id, f.existing)
+	field(tr("显示名称"), tr("可选"), &f.name, false)
+	field(tr("API 地址"), "https://example.com/v1", &f.endpoint, false)
+	ui.Select(c, &f.protocol, []string{"openai-completions", "openai-responses", "anthropic-messages"}).Label(tr("API 协议")).FillWidth().Disabled(p.busy)
+	field(tr("凭证引用名"), tr("可选，密钥值在凭证页管理"), &f.keyRef, false)
+	ui.TextArea(c, &f.modelIDs).Label(tr("模型 ID 列表")).Placeholder(tr("每行一个模型 ID")).Height(62).FillWidth().Disabled(p.busy)
 	ui.Row(c).Gap(6).Wrap().Children(func() {
-		if ui.Button(c, "返回模型设置").Disabled(p.busy).Clicked() {
+		if ui.Button(c, tr("返回模型设置")).Disabled(p.busy).Clicked() {
 			p.providerEdit = nil
 			p.note, p.success = "", ""
 		}
-		if ui.Button(c, "发现模型").Disabled(p.busy || !validModelEndpoint(f.endpoint)).Clicked() {
+		if ui.Button(c, tr("发现模型")).Disabled(p.busy || !validModelEndpoint(f.endpoint)).Clicked() {
 			a.discoverProviderModels(p, f)
 		}
-		if ui.PrimaryButton(c, "保存提供方").Disabled(p.busy || !validModelEndpoint(f.endpoint) || strings.TrimSpace(f.id) == "").Clicked() {
+		if ui.PrimaryButton(c, tr("保存提供方")).Disabled(p.busy || !validModelEndpoint(f.endpoint) || strings.TrimSpace(f.id) == "").Clicked() {
 			a.saveModelProvider(p, f, false)
 		}
 		if f.removable && f.id != p.catalog.Default.Provider {
-			if !f.confirmingDelete && ghost(c, "移除自定义配置").Disabled(p.busy).Clicked() {
+			if !f.confirmingDelete && ghost(c, tr("移除自定义配置")).Disabled(p.busy).Clicked() {
 				f.confirmingDelete = true
 			}
-			if f.confirmingDelete && ui.Button(c, "确认移除提供方配置").Disabled(p.busy).Clicked() {
+			if f.confirmingDelete && ui.Button(c, tr("确认移除提供方配置")).Disabled(p.busy).Clicked() {
 				a.saveModelProvider(p, f, true)
 			}
 		}
@@ -133,7 +133,7 @@ func (a *desktop) discoverProviderModels(p *settingsPanel, f *providerForm) {
 	a.call("llm.discoverModels", req, &models, func(err error) {
 		p.busy = false
 		if err != nil {
-			p.note = "模型目录获取失败，可直接手填模型 ID。请检查 API 地址、协议和密钥。"
+			p.note = tr("模型目录获取失败，可直接手填模型 ID。请检查 API 地址、协议和密钥。")
 			return
 		}
 		ids := strings.Fields(f.modelIDs)
@@ -143,7 +143,7 @@ func (a *desktop) discoverProviderModels(p *settingsPanel, f *providerForm) {
 			}
 		}
 		f.modelIDs = strings.Join(ids, "\n")
-		p.success = "已更新候选模型列表，保存后应用"
+		p.success = tr("已更新候选模型列表，保存后应用")
 	})
 }
 
@@ -152,7 +152,7 @@ func (a *desktop) saveModelProvider(p *settingsPanel, f *providerForm, remove bo
 	id := strings.TrimSpace(f.id)
 	if !f.existing {
 		if _, exists := configuredRoutes(ns)[id]; exists || slices.ContainsFunc(p.catalog.Groups, func(g settingsModelGroup) bool { return g.ID == id }) {
-			p.note = "该提供方 ID 已存在"
+			p.note = tr("该提供方 ID 已存在")
 			return
 		}
 	}
@@ -191,11 +191,11 @@ func (a *desktop) saveModelProvider(p *settingsPanel, f *providerForm, remove bo
 	finish := func(err error) {
 		p.busy = false
 		if err != nil {
-			p.note = "提供方配置保存失败 · " + err.Error()
+			p.note = tr("提供方配置保存失败 · ") + err.Error()
 			return
 		}
 		p.providerEdit = nil
-		p.success = "提供方配置已保存"
+		p.success = tr("提供方配置已保存")
 		a.loadSystemSettings(p)
 	}
 	request := func(revision int, done func(error)) {
@@ -221,7 +221,7 @@ func (a *desktop) saveModelProvider(p *settingsPanel, f *providerForm, remove bo
 					}
 					break
 				}
-				err = errors.New("此提供方配置已被修改。请返回列表并刷新后重新编辑。")
+				err = errors.New(tr("此提供方配置已被修改。请返回列表并刷新后重新编辑。"))
 			}
 			finish(err)
 		})

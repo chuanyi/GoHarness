@@ -100,7 +100,7 @@ func (a *desktop) loadSchedules(p *schedulePanel) {
 		if err == nil {
 			p.rows = rows
 		} else {
-			p.note = "加载调度失败 · " + err.Error()
+			p.note = tr("加载调度失败 · ") + err.Error()
 		}
 		if p.dirty {
 			p.dirty = false
@@ -151,26 +151,26 @@ func (a *desktop) renderSchedules(c *ui.Context) {
 
 func (a *desktop) renderScheduleList(c *ui.Context, p *schedulePanel) {
 	ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-		ui.Text(c, "会话调度").FontSize(20).Bold()
+		ui.Text(c, tr("会话调度")).FontSize(20).Bold()
 		ui.Spacer(c)
-		if ui.Button(c, "关闭").Clicked() {
+		if ui.Button(c, tr("关闭")).Clicked() {
 			p.open = false
 		}
 	})
 	ui.Row(c).AlignItems(ui.Center).Gap(7).Children(func() {
-		if ui.Button(c, "当前会话").Disabled(!p.all || p.sessionID == "").Clicked() {
+		if ui.Button(c, tr("当前会话")).Disabled(!p.all || p.sessionID == "").Clicked() {
 			p.all = false
 		}
-		if ui.Button(c, "全部会话").Disabled(p.all).Clicked() {
+		if ui.Button(c, tr("全部会话")).Disabled(p.all).Clicked() {
 			p.all = true
 		}
 		ui.Spacer(c)
 		if p.sessionID != "" && a.store.Transport().Has("schedule/create") && !slices.Contains(a.projects.Archived, p.sessionID) &&
-			ui.PrimaryButton(c, "为当前会话新建调度").Clicked() {
+			ui.PrimaryButton(c, tr("为当前会话新建调度")).Clicked() {
 			p.editor = newScheduleEditor(scheduleRow{sessionID: p.sessionID})
 		}
 	})
-	small(c, "到时由运行中的 Harness 投递指令。")
+	small(c, tr("到时由运行中的 Harness 投递指令。"))
 	if p.note != "" {
 		ui.Text(c, p.note).Selectable().TextColor(c.Theme().Danger)
 	}
@@ -186,9 +186,9 @@ func (a *desktop) renderScheduleList(c *ui.Context, p *schedulePanel) {
 			}
 			if shown == 0 {
 				if p.loading {
-					small(c, "正在加载调度…")
+					small(c, tr("正在加载调度…"))
 				} else {
-					small(c, "暂无调度")
+					small(c, tr("暂无调度"))
 				}
 			}
 		})
@@ -218,17 +218,17 @@ func scheduleTime(s, zone string) string {
 func scheduleRule(r schedule.ScheduleRecord) string {
 	switch r.Kind {
 	case schedule.KindAfter:
-		return fmt.Sprintf("延迟 %d 秒", r.AfterSeconds)
+		return fmt.Sprintf(tr("延迟 %d 秒"), r.AfterSeconds)
 	case schedule.KindEvery:
-		return fmt.Sprintf("每 %d 秒", r.EverySeconds)
+		return fmt.Sprintf(tr("每 %d 秒"), r.EverySeconds)
 	case schedule.KindDaily:
-		return "每天 " + r.Time + " " + r.TimeZone
+		return tr("每天 ") + r.Time + " " + r.TimeZone
 	case schedule.KindWeekly:
-		return fmt.Sprintf("每周 %v · %s %s", r.Weekdays, r.Time, r.TimeZone)
+		return fmt.Sprintf(tr("每周 %v · %s %s"), r.Weekdays, r.Time, r.TimeZone)
 	case schedule.KindCron:
 		return r.Expression + " · " + r.TimeZone
 	default:
-		return "单次"
+		return tr("单次")
 	}
 }
 
@@ -241,20 +241,20 @@ func (a *desktop) renderScheduleRow(c *ui.Context, p *schedulePanel, row schedul
 		}
 		small(c, scheduleRule(r))
 		if row.status == schedule.StatusActive {
-			small(c, "下次投递 · "+scheduleTime(r.ScheduledAt, r.TimeZone))
+			small(c, tr("下次投递 · ")+scheduleTime(r.ScheduledAt, r.TimeZone))
 		} else {
-			small(c, "已结束 · "+scheduleTime(r.ScheduledAt, r.TimeZone))
+			small(c, tr("已结束 · ")+scheduleTime(r.ScheduledAt, r.TimeZone))
 		}
 		ui.Row(c).Gap(5).Children(func() {
-			if ghost(c, "投递记录").Clicked() {
+			if ghost(c, tr("投递记录")).Clicked() {
 				h := &scheduleHistory{row: row}
 				p.history = h
 				a.loadScheduleHistory(h)
 			}
-			if row.status == schedule.StatusActive && ghost(c, "编辑调度").Clicked() {
+			if row.status == schedule.StatusActive && ghost(c, tr("编辑调度")).Clicked() {
 				p.editor = newScheduleEditor(row)
 			}
-			if ghost(c, "删除调度").Clicked() {
+			if ghost(c, tr("删除调度")).Clicked() {
 				p.remove = &row
 			}
 		})
@@ -302,7 +302,7 @@ func (d *scheduleEditor) selector() (kind, key string, value any, err error) {
 	case ruleAfter, ruleEvery:
 		n, parseErr := strconv.ParseInt(strings.TrimSpace(d.seconds), 10, 64)
 		if parseErr != nil || n <= 0 {
-			return "", "", nil, fmt.Errorf("秒数须为正整数")
+			return "", "", nil, fmt.Errorf("%s", tr("秒数须为正整数"))
 		}
 		if d.rule == ruleAfter {
 			return schedule.KindAfter, "after_seconds", n, nil
@@ -315,7 +315,7 @@ func (d *scheduleEditor) selector() (kind, key string, value any, err error) {
 		for _, part := range strings.Split(strings.ReplaceAll(d.weekdays, "，", ","), ",") {
 			n, parseErr := strconv.Atoi(strings.TrimSpace(part))
 			if parseErr != nil || n < 1 || n > 7 {
-				return "", "", nil, fmt.Errorf("星期填写 1 到 7，以逗号分隔")
+				return "", "", nil, fmt.Errorf("%s", tr("星期填写 1 到 7，以逗号分隔"))
 			}
 			days = append(days, n)
 		}
@@ -323,21 +323,21 @@ func (d *scheduleEditor) selector() (kind, key string, value any, err error) {
 	case ruleCron:
 		return schedule.KindCron, "cron", map[string]string{"expression": strings.TrimSpace(d.expression), "time_zone": zone}, nil
 	}
-	return "", "", nil, fmt.Errorf("请选择执行规则")
+	return "", "", nil, fmt.Errorf("%s", tr("请选择执行规则"))
 }
 
 func (a *desktop) renderScheduleEditor(c *ui.Context, p *schedulePanel) {
 	d := p.editor
-	title := "新建调度"
+	title := tr("新建调度")
 	if d.row.record.ID != "" {
-		title = "编辑调度"
+		title = tr("编辑调度")
 	}
 	ui.Text(c, title).FontSize(20).Bold()
-	small(c, "投递到 · "+a.scheduleSessionLabel(d.row.sessionID))
-	ui.TextInput(c, &d.title).Label("调度名称").Placeholder("调度名称").FillWidth().AutoFocus().Disabled(d.busy)
-	ui.TextArea(c, &d.prompt).Label("调度指令").Placeholder("到时发给会话的指令").FillWidth().Height(85).Disabled(d.busy)
+	small(c, tr("投递到 · ")+a.scheduleSessionLabel(d.row.sessionID))
+	ui.TextInput(c, &d.title).Label(tr("调度名称")).Placeholder(tr("调度名称")).FillWidth().AutoFocus().Disabled(d.busy)
+	ui.TextArea(c, &d.prompt).Label(tr("调度指令")).Placeholder(tr("到时发给会话的指令")).FillWidth().Height(85).Disabled(d.busy)
 	if d.row.record.ID != "" {
-		ui.Checkbox(c, &d.changeTiming, "调整执行时间").Disabled(d.busy)
+		ui.Checkbox(c, &d.changeTiming, tr("调整执行时间")).Disabled(d.busy)
 	}
 	if d.changeTiming {
 		a.renderScheduleTiming(c, d)
@@ -346,10 +346,10 @@ func (a *desktop) renderScheduleEditor(c *ui.Context, p *schedulePanel) {
 		ui.Text(c, d.note).Selectable().TextColor(c.Theme().Danger)
 	}
 	ui.Row(c).Gap(6).Justify(ui.End).Children(func() {
-		if ui.Button(c, "返回调度列表").Disabled(d.busy).Clicked() {
+		if ui.Button(c, tr("返回调度列表")).Disabled(d.busy).Clicked() {
 			p.editor = nil
 		}
-		if ui.PrimaryButton(c, "保存调度").Disabled(d.busy || strings.TrimSpace(d.title) == "" || strings.TrimSpace(d.prompt) == "").Clicked() {
+		if ui.PrimaryButton(c, tr("保存调度")).Disabled(d.busy || strings.TrimSpace(d.title) == "" || strings.TrimSpace(d.prompt) == "").Clicked() {
 			a.saveSchedule(p, d)
 		}
 	})
@@ -360,26 +360,32 @@ func (a *desktop) renderScheduleTiming(c *ui.Context, d *scheduleEditor) {
 	if d.row.record.ID == "" {
 		rules = slices.Insert(rules, 1, ruleAfter)
 	}
-	ui.Select(c, &d.rule, rules).Label("执行规则").FillWidth().Disabled(d.busy)
+	ui.MenuButton(c, tr(d.rule), func(m *ui.Menu) {
+		for _, rule := range rules {
+			if m.Item(tr(rule)).Checked(rule == d.rule).Chosen() {
+				d.rule = rule
+			}
+		}
+	}).Label(tr("执行规则")).FillWidth().Disabled(d.busy)
 	field := func(label, hint string, value *string) {
 		small(c, label)
 		ui.TextInput(c, value).Label(label).Placeholder(hint).FillWidth().Disabled(d.busy)
 	}
 	switch d.rule {
 	case ruleAfter, ruleEvery:
-		field("秒数", "例如 300", &d.seconds)
+		field(tr("秒数"), tr("例如 300"), &d.seconds)
 	case ruleOnce, ruleDaily, ruleWeekly:
 		if d.rule == ruleOnce {
-			field("日期", "YYYY-MM-DD", &d.date)
+			field(tr("日期"), "YYYY-MM-DD", &d.date)
 		}
 		if d.rule == ruleWeekly {
-			field("星期（周一为 1）", "例如 1,3,5", &d.weekdays)
+			field(tr("星期（周一为 1）"), tr("例如 1,3,5"), &d.weekdays)
 		}
-		field("执行时间", "HH:mm:ss", &d.clock)
-		field("时区", "例如 Asia/Shanghai", &d.zone)
+		field(tr("执行时间"), "HH:mm:ss", &d.clock)
+		field(tr("时区"), tr("例如 Asia/Shanghai"), &d.zone)
 	case ruleCron:
-		field("Cron 表达式", "分 时 日 月 周", &d.expression)
-		field("时区", "例如 Asia/Shanghai", &d.zone)
+		field(tr("Cron 表达式"), tr("分 时 日 月 周"), &d.expression)
+		field(tr("时区"), tr("例如 Asia/Shanghai"), &d.zone)
 	}
 }
 
@@ -420,11 +426,11 @@ func (a *desktop) saveSchedule(p *schedulePanel, d *scheduleEditor) {
 			msg := result.Message
 			switch result.Code {
 			case schedule.CodeConflict:
-				msg = "此调度已更新。请返回列表，打开最新记录后再编辑。"
+				msg = tr("此调度已更新。请返回列表，打开最新记录后再编辑。")
 			case schedule.CodeEnded:
-				msg = "此调度已结束。"
+				msg = tr("此调度已结束。")
 			case schedule.CodeNotFound:
-				msg = "此调度已移除。"
+				msg = tr("此调度已移除。")
 			}
 			if msg == "" {
 				msg = result.Code
@@ -438,16 +444,16 @@ func (a *desktop) saveSchedule(p *schedulePanel, d *scheduleEditor) {
 
 func (a *desktop) renderScheduleDelete(c *ui.Context, p *schedulePanel) {
 	row := *p.remove
-	ui.Text(c, "删除调度").FontSize(20).Bold()
-	ui.Text(c, "停止为「"+a.scheduleSessionLabel(row.sessionID)+"」投递「"+scheduleName(row.record)+"」。已经投递的消息保留在会话中。")
+	ui.Text(c, tr("删除调度")).FontSize(20).Bold()
+	ui.Text(c, tr("停止为「")+a.scheduleSessionLabel(row.sessionID)+tr("」投递「")+scheduleName(row.record)+tr("」。已经投递的消息保留在会话中。"))
 	if p.note != "" {
 		ui.Text(c, p.note).Selectable().TextColor(c.Theme().Danger)
 	}
 	ui.Row(c).Gap(6).Justify(ui.End).Children(func() {
-		if ui.Button(c, "取消").Disabled(p.deleting).Clicked() {
+		if ui.Button(c, tr("取消")).Disabled(p.deleting).Clicked() {
 			p.remove, p.note = nil, ""
 		}
-		if ui.PrimaryButton(c, "确认删除调度").Disabled(p.deleting).Clicked() {
+		if ui.PrimaryButton(c, tr("确认删除调度")).Disabled(p.deleting).Clicked() {
 			p.deleting, p.note = true, ""
 			var res schedule.DeleteResult
 			a.call("schedule/delete", map[string]any{"sessionId": row.sessionID, "id": row.record.ID}, &res, func(err error) {
@@ -456,7 +462,7 @@ func (a *desktop) renderScheduleDelete(c *ui.Context, p *schedulePanel) {
 				case err != nil:
 					p.note = err.Error()
 				case !res.Deleted && res.Code != schedule.CodeNotFound:
-					p.note = "删除失败 · " + res.Code
+					p.note = tr("删除失败 · ") + res.Code
 				default:
 					p.remove = nil
 					a.loadSchedules(p)
@@ -479,7 +485,7 @@ func (a *desktop) loadScheduleHistory(h *scheduleHistory) {
 		case err != nil:
 			h.note = err.Error()
 		case res.Code != "":
-			h.note = "无法读取投递记录 · " + res.Code
+			h.note = tr("无法读取投递记录 · ") + res.Code
 		default:
 			h.records = append(h.records, res.Records...)
 			h.before = res.NextBefore
@@ -490,10 +496,10 @@ func (a *desktop) loadScheduleHistory(h *scheduleHistory) {
 
 func (a *desktop) renderScheduleHistory(c *ui.Context, p *schedulePanel) {
 	h := p.history
-	ui.Text(c, "投递记录 · "+scheduleName(h.row.record)).FontSize(20).Bold()
-	small(c, "投递到 · "+a.scheduleSessionLabel(h.row.sessionID))
+	ui.Text(c, tr("投递记录 · ")+scheduleName(h.row.record)).FontSize(20).Bold()
+	small(c, tr("投递到 · ")+a.scheduleSessionLabel(h.row.sessionID))
 	if h.loading {
-		small(c, "正在读取投递记录…")
+		small(c, tr("正在读取投递记录…"))
 	}
 	if h.note != "" {
 		ui.Text(c, h.note).Selectable().TextColor(c.Theme().Danger)
@@ -501,27 +507,27 @@ func (a *desktop) renderScheduleHistory(c *ui.Context, p *schedulePanel) {
 	ui.Scroll(c).Height(330).FillWidth().Children(func() {
 		ui.Column(c).FillWidth().Gap(8).Children(func() {
 			if !h.loading && h.note == "" && len(h.records) == 0 {
-				small(c, "暂无投递")
+				small(c, tr("暂无投递"))
 			}
 			for _, receipt := range h.records {
 				ui.Column(c.Key(receipt.MessageID)).FillWidth().Padding(9).Gap(4).Border(1, c.Theme().Border).Radius(8).Children(func() {
 					ui.Text(c, scheduleTime(receipt.DeliveredAt, h.row.record.TimeZone)).FontWeight(600)
-					small(c, "计划 · "+scheduleTime(receipt.ScheduledAt, h.row.record.TimeZone))
+					small(c, tr("计划 · ")+scheduleTime(receipt.ScheduledAt, h.row.record.TimeZone))
 					if receipt.Prompt != "" {
 						ui.Text(c, receipt.Prompt).Selectable()
 					}
 				})
 			}
 			if h.clipped && h.before == "" {
-				small(c, "更早的部分投递记录已超出保留范围")
+				small(c, tr("更早的部分投递记录已超出保留范围"))
 			}
 		})
 	})
 	ui.Row(c).Gap(6).Justify(ui.End).Children(func() {
-		if (h.before != "" || h.note != "") && ui.Button(c, "读取更多记录").Disabled(h.loading).Clicked() {
+		if (h.before != "" || h.note != "") && ui.Button(c, tr("读取更多记录")).Disabled(h.loading).Clicked() {
 			a.loadScheduleHistory(h)
 		}
-		if ui.Button(c, "返回调度列表").Clicked() {
+		if ui.Button(c, tr("返回调度列表")).Clicked() {
 			p.history = nil
 		}
 	})

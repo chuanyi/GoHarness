@@ -48,14 +48,14 @@ func (a *desktop) addFiles(id string, paths []string) {
 	}
 	for _, path := range paths {
 		if len(a.attachments[id]) >= attachment.DefaultMaxImagesPerMessage {
-			a.status = "每条消息最多添加 20 个附件"
+			a.status = tr("每条消息最多添加 20 个附件")
 			break
 		}
 		if slices.ContainsFunc(a.attachments[id], func(item draftAttachment) bool { return samePath(item.Path, path) }) {
 			continue
 		}
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
-			a.status = "无法添加 " + filepath.Base(path) + "，请选择可用的普通文件"
+			a.status = tr("无法添加 ") + filepath.Base(path) + tr("，请选择可用的普通文件")
 			continue
 		}
 		a.attachments[id] = append(a.attachments[id], draftAttachment{Path: path, Name: filepath.Base(path)})
@@ -67,7 +67,7 @@ func (a *desktop) addFiles(id string, paths []string) {
 
 func (a *desktop) pickAttachments(id string) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent: a.win, Title: "添加附件", DefaultPath: a.focusPath, Multiple: true,
+		Parent: a.win, Title: tr("添加附件"), DefaultPath: a.focusPath, Multiple: true,
 	})
 	if err != nil {
 		a.status = err.Error()
@@ -102,17 +102,17 @@ func (a *desktop) pasteImage(id, text string) bool {
 		return true
 	}
 	if len(data) > attachment.DefaultMaxImageBytes || len(a.attachments[id]) >= attachment.DefaultMaxImagesPerMessage {
-		a.status = "截图或附件数量超过限制"
+		a.status = tr("截图或附件数量超过限制")
 		a.win.Invalidate()
 		return true
 	}
 	path, err := writeScreenshot(filepath.Join(filepath.Dir(a.statePath), "desktop-drafts"), data)
 	if err != nil {
-		a.status = "保存截图草稿失败：" + err.Error()
+		a.status = tr("保存截图草稿失败：") + err.Error()
 		a.win.Invalidate()
 		return true
 	}
-	a.attachments[id] = append(a.attachments[id], draftAttachment{Path: path, Name: fmt.Sprintf("截图-%d.png", len(a.attachments[id])+1), Temp: true})
+	a.attachments[id] = append(a.attachments[id], draftAttachment{Path: path, Name: fmt.Sprintf(tr("截图-%d.png"), len(a.attachments[id])+1), Temp: true})
 	a.loadThumbnail(id, path, data)
 	a.win.Invalidate()
 	return true
@@ -194,7 +194,7 @@ func (a *desktop) attachmentCards(c *ui.Context, id string) {
 				ui.Box(key).Size(90, 90).Shrink(0).Radius(12).Clip().Background(c.Theme().Surface).Children(func() {
 					if imageMedia(item.Name) != "" {
 						button := ui.ButtonBase(c).Fill().Radius(12).KeepFocus().
-							Label("预览 " + item.Name).Tooltip(hint).AlignItems(ui.Center).Justify(ui.Center)
+							Label(tr("预览 ") + item.Name).Tooltip(hint).AlignItems(ui.Center).Justify(ui.Center)
 						if button.Hovered() {
 							button.Background(c.Theme().SurfaceHover)
 						}
@@ -211,14 +211,14 @@ func (a *desktop) attachmentCards(c *ui.Context, id string) {
 					} else {
 						ext := strings.ToUpper(strings.TrimPrefix(filepath.Ext(item.Name), "."))
 						if ext == "" {
-							ext = "文件"
+							ext = tr("文件")
 						}
 						ui.Column(c).Fill().Padding(9, 8).Justify(ui.SpaceBetween).Tooltip(hint).Children(func() {
 							ui.Text(c, ellipsis(ext, 7)).FontSize(11).TextColor(c.Theme().TextMuted)
 							ui.Text(c, item.Name).FontSize(12).SingleLine()
 						})
 					}
-					button := ui.ButtonBase(c).Label("移除 "+item.Name).Tooltip("移除 "+hint).
+					button := ui.ButtonBase(c).Label(tr("移除 ")+item.Name).Tooltip(tr("移除 ")+hint).
 						Absolute().Top(4).Right(4).Size(20, 20).Radius(10).KeepFocus().
 						AlignItems(ui.Center).Justify(ui.Center).Background(c.Theme().Surface).
 						TextColor(c.Theme().Text).Disabled(a.sending[id])
@@ -250,7 +250,7 @@ func (a *desktop) openAttachmentPreview(item draftAttachment) {
 		if err == nil {
 			bitmap = draftImageBitmap(data, 1600)
 			if bitmap == nil {
-				err = errors.New("无法解码图片或图片尺寸超过预览限制")
+				err = errors.New(tr("无法解码图片或图片尺寸超过预览限制"))
 			}
 		}
 		a.win.Update(func() {
@@ -275,7 +275,7 @@ func (a *desktop) renderAttachmentPreview(c *ui.Context) {
 		ui.Column(c).Size(min(860, width-52), min(640, height-56)).Gap(8).Children(func() {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
 				ui.Text(c, p.name).FontSize(15).FontWeight(600).SingleLine().Grow(1).MinWidth(0)
-				if desktopIconButton(c, closeIcon, "关闭图片预览", 28, 28).Tooltip("").Clicked() {
+				if desktopIconButton(c, closeIcon, tr("关闭图片预览"), 28, 28).Tooltip("").Clicked() {
 					p.open = false
 				}
 			})
@@ -285,9 +285,9 @@ func (a *desktop) renderAttachmentPreview(c *ui.Context) {
 				case p.err != "":
 					small(c, p.err)
 				case p.bitmap != nil:
-					ui.Image(c, p.bitmap).Label("图片预览 " + p.name).Fill().Fit(ui.Contain)
+					ui.Image(c, p.bitmap).Label(tr("图片预览 ") + p.name).Fill().Fit(ui.Contain)
 				default:
-					small(c, "正在加载图片…")
+					small(c, tr("正在加载图片…"))
 				}
 			})
 		})
@@ -322,11 +322,11 @@ func readDraftImage(path string) ([]byte, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, errors.New("需要普通文件")
+		return nil, errors.New(tr("需要普通文件"))
 	}
 	data, err := io.ReadAll(io.LimitReader(f, attachment.DefaultMaxImageBytes+1))
 	if len(data) > attachment.DefaultMaxImageBytes {
-		return nil, errors.New("图片超过 Harness 大小限制")
+		return nil, errors.New(tr("图片超过 Harness 大小限制"))
 	}
 	return data, err
 }
@@ -371,7 +371,7 @@ func preparePrompt(ctx context.Context, port int, id, text string, items []draft
 			}
 			imageBytes += len(data)
 			if imageBytes > attachment.DefaultMaxMessageImageBytes {
-				return nil, errors.New("图片总大小超过 Harness 限制")
+				return nil, errors.New(tr("图片总大小超过 Harness 限制"))
 			}
 			parts = append(parts, client.PromptPart{Type: "image", MediaType: media, Data: base64.StdEncoding.EncodeToString(data)})
 			continue
@@ -392,7 +392,7 @@ func preparePrompt(ctx context.Context, port int, id, text string, items []draft
 
 func uploadDraftFile(ctx context.Context, port int, id string, item draftAttachment) (string, error) {
 	if port <= 0 {
-		return "", errors.New("本机文件上传服务未启动")
+		return "", errors.New(tr("本机文件上传服务未启动"))
 	}
 	f, err := os.Open(item.Path)
 	if err != nil {
@@ -404,7 +404,7 @@ func uploadDraftFile(ctx context.Context, port int, id string, item draftAttachm
 		return "", err
 	}
 	if !info.Mode().IsRegular() {
-		return "", errors.New("需要普通文件")
+		return "", errors.New(tr("需要普通文件"))
 	}
 	u := url.URL{Scheme: "http", Host: net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), Path: sessioncontroller.FileUploadPath}
 	u.RawQuery = url.Values{"sessionId": {id}, "name": {item.Name}}.Encode()
@@ -419,7 +419,7 @@ func uploadDraftFile(ctx context.Context, port int, id string, item draftAttachm
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("文件上传服务返回 %s", resp.Status)
+		return "", fmt.Errorf(tr("文件上传服务返回 %s"), resp.Status)
 	}
 	var result struct {
 		OK    bool
@@ -431,7 +431,7 @@ func uploadDraftFile(ctx context.Context, port int, id string, item draftAttachm
 	}
 	if !result.OK || result.Value.ReceiptID == "" {
 		if result.Error.Message == "" {
-			result.Error.Message = "附件回执为空"
+			result.Error.Message = tr("附件回执为空")
 		}
 		return "", errors.New(result.Error.Message)
 	}

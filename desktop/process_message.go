@@ -43,27 +43,27 @@ func previewTool(name string) bool {
 func (a *desktop) toolProcessMessage(tool *client.ToolCall, expanded bool) processMessage {
 	row := processMessage{icon: processToolIcon, title: tool.Name, detailTitle: tool.Name}
 	if row.title == "" {
-		row.title, row.detailTitle = "工具调用", "工具调用"
+		row.title, row.detailTitle = tr("工具调用"), tr("工具调用")
 	}
 	switch tool.Status {
 	case client.ToolPending:
-		row.status, row.prefix = "准备中", "正在准备 "
+		row.status, row.prefix = tr("准备中"), tr("正在准备 ")
 	case client.ToolRunning:
-		row.status, row.prefix = "执行中", "正在执行 "
+		row.status, row.prefix = tr("执行中"), tr("正在执行 ")
 		// A tool/call is already marked running while approval is outstanding.
 		// Match the actual agent, not the parent used for sidebar badges.
 		if conv := a.conversation(); conv != nil && tool.CallID != "" {
 			for _, ask := range a.store.Asks {
 				if ask.Kind == client.AskApproval && ask.AgentID == conv.ID && ask.Approval.CallID == tool.CallID {
-					row.status, row.prefix = "待审批", "等待审批 · "
+					row.status, row.prefix = tr("待审批"), tr("等待审批 · ")
 					break
 				}
 			}
 		}
 	case client.ToolFailed:
-		row.status, row.failed = "失败", true
+		row.status, row.failed = tr("失败"), true
 	case client.ToolDone:
-		row.status = "✓ 成功"
+		row.status = tr("✓ 成功")
 		// A successful shell invocation can still return a nonzero process exit.
 		// Keep the shared tool lifecycle and turn outcome unchanged.
 		if tool.Name == "bash" || tool.Name == "pwsh" {
@@ -75,11 +75,11 @@ func (a *desktop) toolProcessMessage(tool *client.ToolCall, expanded bool) proce
 			if json.Unmarshal(tool.Value, &result) == nil && result.Kind == "foreground" {
 				switch {
 				case result.TimedOut:
-					row.status, row.failed = "超时", true
+					row.status, row.failed = tr("超时"), true
 				case result.Aborted:
-					row.status, row.failed = "已中止", true
+					row.status, row.failed = tr("已中止"), true
 				case result.ExitCode != nil && *result.ExitCode != 0:
-					row.status, row.failed = fmt.Sprintf("退出码 %d", *result.ExitCode), true
+					row.status, row.failed = fmt.Sprintf(tr("退出码 %d"), *result.ExitCode), true
 				}
 			}
 		}
@@ -109,14 +109,14 @@ func (a *desktop) toolProcessMessage(tool *client.ToolCall, expanded bool) proce
 		case "bash":
 			row.detailTitle = "Bash"
 		case "cmd":
-			row.detailTitle = "命令提示符"
+			row.detailTitle = tr("命令提示符")
 		case "shell":
-			row.detailTitle = "终端"
+			row.detailTitle = tr("终端")
 		}
 		if strings.TrimSpace(command) != "" {
 			row.title, row.command = command, command
 			if row.prefix == "" {
-				row.title = "运行  " + command
+				row.title = tr("运行  ") + command
 			}
 			if expanded {
 				delete(args, "command")
@@ -133,9 +133,9 @@ func (a *desktop) toolProcessMessage(tool *client.ToolCall, expanded bool) proce
 		}
 		return row
 	case "glob", "grep":
-		row.title = "查找文件"
+		row.title = tr("查找文件")
 		if tool.Name == "grep" {
-			row.title = "搜索内容"
+			row.title = tr("搜索内容")
 		}
 		if pattern := arg("pattern"); strings.TrimSpace(pattern) != "" {
 			row.title += "  " + pattern
@@ -148,20 +148,20 @@ func (a *desktop) toolProcessMessage(tool *client.ToolCall, expanded bool) proce
 		}
 		return row
 	case "read_image":
-		row.icon, row.title = fileIcon, "读取图片"
+		row.icon, row.title = fileIcon, tr("读取图片")
 	case "read", "read_file":
-		row.icon, row.title = fileIcon, "读取文件"
+		row.icon, row.title = fileIcon, tr("读取文件")
 	case "write", "write_file":
-		row.icon, row.title = composeIcon, "写入文件"
+		row.icon, row.title = composeIcon, tr("写入文件")
 	case "edit", "edit_file", "apply_patch":
-		row.icon, row.title = composeIcon, "编辑文件"
+		row.icon, row.title = composeIcon, tr("编辑文件")
 	case "str_replace_editor":
-		row.icon, row.title = composeIcon, "编辑文件"
+		row.icon, row.title = composeIcon, tr("编辑文件")
 		switch command {
 		case "create":
-			row.title = "创建文件"
+			row.title = tr("创建文件")
 		case "view":
-			row.icon, row.title = fileIcon, "读取文件"
+			row.icon, row.title = fileIcon, tr("读取文件")
 		}
 	}
 
@@ -206,9 +206,9 @@ func (a *desktop) renderProcessMessage(c *ui.Context, it *client.Item) {
 	var row processMessage
 	switch it.Kind {
 	case client.ItemThinking:
-		row = processMessage{icon: processThinkingIcon, title: "思考过程"}
+		row = processMessage{icon: processThinkingIcon, title: tr("思考过程")}
 		if it.Streaming {
-			row.title = "思考中..."
+			row.title = tr("思考中...")
 		}
 	case client.ItemTool:
 		if it.Tool == nil {
@@ -216,9 +216,9 @@ func (a *desktop) renderProcessMessage(c *ui.Context, it *client.Item) {
 		}
 		row = a.toolProcessMessage(it.Tool, open)
 	case client.ItemCommand:
-		row = processMessage{icon: processTerminalIcon, title: it.Text, detailTitle: "会话命令", command: it.Text, output: it.Detail}
+		row = processMessage{icon: processTerminalIcon, title: it.Text, detailTitle: tr("会话命令"), command: it.Text, output: it.Detail}
 		if it.Failed {
-			row.status, row.failed = "失败", true
+			row.status, row.failed = tr("失败"), true
 		}
 	}
 
@@ -279,7 +279,7 @@ func (a *desktop) renderProcessMessage(c *ui.Context, it *client.Item) {
 		Background(t.Surface).Border(1, t.Border).Children(func() {
 		ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
 			ui.Text(c, row.detailTitle).FontSize(12).FontWeight(550).TextColor(t.TextMuted)
-			if row.path != "" && a.child == nil && ghost(c, "打开当前文件").Tooltip(row.path).Clicked() {
+			if row.path != "" && a.child == nil && ghost(c, tr("打开当前文件")).Tooltip(row.path).Clicked() {
 				a.inspectPath(row.path, row.line)
 			}
 		})
@@ -289,11 +289,11 @@ func (a *desktop) renderProcessMessage(c *ui.Context, it *client.Item) {
 				ui.Column(c).FillWidth().MinWidth(0).Padding(0, 10, 0, 0).Gap(7).Children(func() {
 					processDetail(c, "", row.command)
 					if row.icon == processTerminalIcon && it.Kind == client.ItemTool {
-						processDetail(c, "输出", row.output)
-						processDetail(c, "参数", row.args)
+						processDetail(c, tr("输出"), row.output)
+						processDetail(c, tr("参数"), row.args)
 					} else {
-						processDetail(c, "参数", row.args)
-						processDetail(c, "结果", row.output)
+						processDetail(c, tr("参数"), row.args)
+						processDetail(c, tr("结果"), row.output)
 					}
 				})
 			})
@@ -301,7 +301,7 @@ func (a *desktop) renderProcessMessage(c *ui.Context, it *client.Item) {
 		if it.Turn > 0 || row.status != "" {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
 				if it.Turn > 0 {
-					small(c, fmt.Sprintf("第 %d 轮", it.Turn))
+					small(c, fmt.Sprintf(tr("第 %d 轮"), it.Turn))
 				}
 				if row.status != "" {
 					ui.Spacer(c)

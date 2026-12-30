@@ -107,9 +107,9 @@ func (a *desktop) configureReferences(c *ui.Context, input ui.Element, id string
 			Width(width).Padding(5).Radius(12).Background(c.Theme().Background).
 			Border(1, c.Theme().Border).Shadow(0, 4, 18, 0, ui.RGBA(0, 0, 0, 0.17))
 		if len(m.rows) == 0 {
-			label := "没有匹配的项目文件"
+			label := tr("没有匹配的项目文件")
 			if !ready {
-				label = "正在查找项目文件…"
+				label = tr("正在查找项目文件…")
 			}
 			ui.Text(c, label).FontSize(13).Padding(7, 9).TextColor(c.Theme().TextMuted)
 			return
@@ -263,7 +263,7 @@ func (a *desktop) showFileAt(id, path string, directory bool, line int) {
 		p.parent = current
 	}
 	if path == "." {
-		p.title = "项目文件"
+		p.title = tr("项目文件")
 	}
 	if !directory && line > 1 && line <= 160 && editor.LanguageForText(path, "") != nil && !isMarkdownFile(path) {
 		p.offset, p.target = 1, line
@@ -360,14 +360,14 @@ func loadPreviewImage(t client.Transport, req map[string]any, digest *[32]byte) 
 		return nil, err
 	}
 	if stat.Bytes == nil || *stat.Bytes > 8<<20 {
-		return nil, errors.New("图片较大，请通过系统应用打开")
+		return nil, errors.New(tr("图片较大，请通过系统应用打开"))
 	}
 	raw, err := readPreviewBytes(t, req)
 	if err != nil {
 		return nil, err
 	}
 	if ok, _, err := imageConfig(raw); !ok || err != nil {
-		return nil, errors.New("图片尺寸过大或格式无法预览")
+		return nil, errors.New(tr("图片尺寸过大或格式无法预览"))
 	}
 	if digest != nil {
 		*digest = sha256.Sum256(raw)
@@ -385,7 +385,7 @@ func (a *desktop) readFile(id string, p *filePreview, check bool) {
 	}
 	if !check {
 		p.loading = true
-		p.status = "正在读取…"
+		p.status = tr("正在读取…")
 		p.notice = ""
 	}
 
@@ -398,7 +398,7 @@ func (a *desktop) readFile(id string, p *filePreview, check bool) {
 		p.markdown = &markdown.Options{WrapCode: true, LoadImage: func(dest string) (ui.ImageSource, error) {
 			imagePath, _, _ := previewLink(path, dest)
 			if imagePath == "" {
-				return nil, errors.New("图片需要位于工作区内")
+				return nil, errors.New(tr("图片需要位于工作区内"))
 			}
 			return loadPreviewImage(t, map[string]any{"workspaceFileScopeId": id, "path": imagePath}, nil)
 		}}
@@ -452,15 +452,15 @@ func (a *desktop) readFile(id string, p *filePreview, check bool) {
 			}
 			p.status, p.notice = "", ""
 			if err != nil {
-				p.status = "无法读取，请检查文件是否已删除、改名或无权访问。" + err.Error()
+				p.status = tr("无法读取，请检查文件是否已删除、改名或无权访问。") + err.Error()
 				p.image = nil
 				return
 			}
 			if check {
 				if p.changed(page, digest) {
-					p.notice = "磁盘已变化 · 下方为旧预览"
+					p.notice = tr("磁盘已变化 · 下方为旧预览")
 				} else if offset > 1 && page.Text == "" {
-					p.notice = "该行已不存在，请回首页"
+					p.notice = tr("该行已不存在，请回首页")
 				}
 				return
 			}
@@ -471,7 +471,7 @@ func (a *desktop) readFile(id string, p *filePreview, check bool) {
 				if p.target <= page.Lines {
 					code.ScrollTo(p.target - 1)
 				} else {
-					p.notice = "目标行已不存在"
+					p.notice = tr("目标行已不存在")
 				}
 				p.target = 0
 			} else if p.loadedOffset == offset {
@@ -483,14 +483,14 @@ func (a *desktop) readFile(id string, p *filePreview, check bool) {
 			}
 			p.loadedOffset, p.version, p.digest = offset, page.Version, digest
 			if offset > 1 && page.Text == "" {
-				p.notice = "该行已不存在，请回首页"
+				p.notice = tr("该行已不存在，请回首页")
 			}
 
 			p.body, p.entries, p.image, p.eof = page.Text, listing.Entries, img, page.Eof
 			p.code = code
 			p.next = page.Offset + page.Lines
 			if listing.Truncated {
-				p.status = "目录结果已截断"
+				p.status = tr("目录结果已截断")
 			}
 		})
 	}()
@@ -512,19 +512,19 @@ func (a *desktop) filePanel(c *ui.Context, p *filePreview) {
 					title = a.projectTitle(a.focusPath)
 				}
 				ui.Text(c, title).Label(p.title).Grow(1).MinWidth(0).MaxLines(1).Ellipsis("…").Tooltip(p.path).FontWeight(650)
-				if p.path != "." && ghost(c, "上一级").Clicked() {
+				if p.path != "." && ghost(c, tr("上一级")).Clicked() {
 					a.returnToDirectory(p)
 				}
 				return
 			}
 			if p.previous != nil {
-				if ghost(c, "‹ 返回文件").Clicked() {
+				if ghost(c, tr("‹ 返回文件")).Clicked() {
 					a.preview = p.previous
 				}
 			} else if p.back != "" || p.closeOnBack {
-				label := "‹ 返回"
+				label := tr("‹ 返回")
 				if p.back == inspectorChanges {
-					label = "‹ 返回变更"
+					label = tr("‹ 返回变更")
 				}
 				if ghost(c, label).Clicked() {
 					if p.closeOnBack {
@@ -533,17 +533,17 @@ func (a *desktop) filePanel(c *ui.Context, p *filePreview) {
 						a.showInspector(p.back)
 					}
 				}
-			} else if ghost(c, "‹ 返回目录").Label("返回目录").Clicked() {
+			} else if ghost(c, tr("‹ 返回目录")).Label(tr("返回目录")).Clicked() {
 				a.returnToDirectory(p)
 			}
-			if (p.previous != nil || p.back != "" || p.closeOnBack) && ghost(c, "目录").Clicked() {
+			if (p.previous != nil || p.back != "" || p.closeOnBack) && ghost(c, tr("目录")).Clicked() {
 				a.returnToDirectory(p)
 			}
 			ui.Spacer(c)
-			if ghost(c, "刷新").Clicked() {
+			if ghost(c, tr("刷新")).Clicked() {
 				a.loadFile(a.focusID, p)
 			}
-			if ghost(c, "打开").Disabled(p.status != "").Label("打开文件").Clicked() {
+			if ghost(c, tr("打开")).Disabled(p.status != "").Label(tr("打开文件")).Clicked() {
 				a.fileAction(a.focusID, p.path, "open")
 			}
 		})
@@ -551,7 +551,7 @@ func (a *desktop) filePanel(c *ui.Context, p *filePreview) {
 			if p.notice != "" {
 				small(c, p.notice)
 			}
-			ui.Text(c, "磁盘文件 · "+p.title).FillWidth().MaxLines(2).Ellipsis("…").Tooltip(p.path).FontWeight(650)
+			ui.Text(c, tr("磁盘文件 · ")+p.title).FillWidth().MaxLines(2).Ellipsis("…").Tooltip(p.path).FontWeight(650)
 		}
 		if p.status != "" {
 			small(c, p.status)
@@ -590,19 +590,19 @@ func (a *desktop) filePanel(c *ui.Context, p *filePreview) {
 					markdown.View(c, p.body, p.markdown).FillWidth()
 				})
 			case p.code != nil:
-				editor.View(c.Key(p.offset), p.code).Label("代码预览").Grow(1).MinHeight(0).FillWidth()
+				editor.View(c.Key(p.offset), p.code).Label(tr("代码预览")).Grow(1).MinHeight(0).FillWidth()
 			default:
 				ui.Scroll(c.Key(p.offset)).TrackScroll(&p.position).Grow(1).MinHeight(0).FillWidth().Children(func() {
 					ui.Text(c, p.body).Selectable().FillWidth().Font("Consolas").FontSize(12)
 				})
 			}
 			ui.Row(c).Gap(6).Children(func() {
-				small(c, fmt.Sprintf("第 %d 行起", p.offset))
-				if ghost(c, "首页").Disabled(p.offset == 1).Clicked() {
+				small(c, fmt.Sprintf(tr("第 %d 行起"), p.offset))
+				if ghost(c, tr("首页")).Disabled(p.offset == 1).Clicked() {
 					p.offset = 1
 					a.loadFile(a.focusID, p)
 				}
-				if ghost(c, "下一页").Disabled(p.eof || p.next <= p.offset).Clicked() {
+				if ghost(c, tr("下一页")).Disabled(p.eof || p.next <= p.offset).Clicked() {
 					p.offset = p.next
 					a.loadFile(a.focusID, p)
 				}
@@ -633,7 +633,7 @@ func (a *desktop) fileAction(id, path, action string) {
 		case "reveal":
 			mygo.Shell.ShowItemInFolder(stat.AbsolutePath)
 		case "save":
-			dst, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: a.win, Title: "另存交付物", DefaultPath: filepath.Base(stat.AbsolutePath)})
+			dst, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: a.win, Title: tr("另存交付物"), DefaultPath: filepath.Base(stat.AbsolutePath)})
 			if err != nil {
 				a.status = err.Error()
 				return
@@ -650,7 +650,7 @@ func (a *desktop) fileAction(id, path, action string) {
 					if err != nil {
 						a.status = err.Error()
 					} else {
-						a.status = "已保存 " + dst
+						a.status = tr("已保存 ") + dst
 					}
 				})
 			}()
@@ -672,7 +672,7 @@ func exportFile(src, dst string) error {
 		return err
 	}
 	if !info.Mode().IsRegular() {
-		return errors.New("交付物需要是普通文件")
+		return errors.New(tr("交付物需要是普通文件"))
 	}
 	out, err := os.CreateTemp(filepath.Dir(dst), ".harness-export-*")
 	if err != nil {

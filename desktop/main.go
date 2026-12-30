@@ -36,6 +36,7 @@ func main() {
 		}
 	}
 	// Forward desktop relaunches before taking the exclusive host lock.
+	configureLanguages(boot.ResolveHome().Dir)
 	if !lockDesktop(boot.ResolveHome().Dir) {
 		return
 	}
@@ -104,7 +105,7 @@ func main() {
 }
 
 func startupFailure(err error) {
-	mygo.Dialog.Error("Go Harness 无法启动", err.Error())
+	mygo.Dialog.Error(tr("Go Harness 无法启动"), err.Error())
 	mygo.App.Quit()
 }
 
@@ -121,10 +122,10 @@ func startHost(source boot.Config, hostDone chan<- *cordis.Context) (client.Tran
 	var ctx *cordis.Context
 	defer func() { hostDone <- ctx }()
 	if low, _ := integrity.BelowMedium(); low {
-		return nil, nil, nil, nil, fmt.Errorf("进程完整性级别过低，无法可靠保存会话。请从普通目录启动 Go Harness")
+		return nil, nil, nil, nil, fmt.Errorf("%s", tr("进程完整性级别过低，无法可靠保存会话。请从普通目录启动 Go Harness"))
 	}
 	if err := startLog(); err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("打开桌面日志: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf(tr("打开桌面日志: %w"), err)
 	}
 	config, err := source.Prepare()
 	if err != nil {
@@ -132,7 +133,7 @@ func startHost(source boot.Config, hostDone chan<- *cordis.Context) (client.Tran
 	}
 	ctx, ld, err := boot.BootFrom(config, source.Path)
 	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("加载 %s: %w", config, err)
+		return nil, nil, nil, nil, fmt.Errorf(tr("加载 %s: %w"), config, err)
 	}
 	if _, err := ctx.Provide("pluginCatalog", ld.Entries(), nil); err != nil {
 		return nil, nil, nil, nil, err
@@ -145,7 +146,7 @@ func startHost(source boot.Config, hostDone chan<- *cordis.Context) (client.Tran
 	}
 	g, ok := cordis.GetAs[*gateway.Gateway](ctx, "typertGateway")
 	if !ok {
-		return nil, nil, nil, nil, fmt.Errorf("配置未提供 typertGateway")
+		return nil, nil, nil, nil, fmt.Errorf("%s", tr("配置未提供 typertGateway"))
 	}
 	gateway.RegisterTyped[struct{}](g, "mcp/inventory", func(_ *cordis.Context, _ struct{}) (any, *gateway.RpcError) {
 		return mcpclient.Inventory(ctx), nil
@@ -178,7 +179,7 @@ func startLog() error {
 func labelPath(path string) string {
 	base := filepath.Base(path)
 	if base == "." || strings.TrimSpace(base) == "" {
-		return "本地会话"
+		return tr("本地会话")
 	}
 	return base
 }

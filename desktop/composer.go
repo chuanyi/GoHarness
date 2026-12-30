@@ -75,13 +75,13 @@ func (a *desktop) composerModels(c *ui.Context, conv *client.Conversation) {
 	}
 	label := current.Label()
 	if label == "" {
-		label = "选择模型"
+		label = tr("选择模型")
 	}
 	composerMenuButton(c, label, nil).PopoverMenuButton(func(menu *ui.Menu) {
-		if menu.Item("连接模型").Chosen() {
+		if menu.Item(tr("连接模型")).Chosen() {
 			a.openConnection()
 		}
-		if conv.ModelOverride.Model != "" && menu.Item("恢复使用共享默认").Chosen() {
+		if conv.ModelOverride.Model != "" && menu.Item(tr("恢复使用共享默认")).Chosen() {
 			a.selectSessionModel(conv.ID, "", "")
 		}
 		a.menuOpen = true
@@ -100,9 +100,9 @@ func (a *desktop) composerModels(c *ui.Context, conv *client.Conversation) {
 
 func (a *desktop) permissions(c *ui.Context, conv *client.Conversation) {
 	plan := conv.Plan.Active || conv.Plan.Pending
-	label := "权限"
+	label := tr("权限")
 	if plan {
-		label = "计划模式"
+		label = tr("计划模式")
 	} else {
 		for _, opt := range conv.Permission.Options {
 			if opt.Value == conv.Permission.CurrentValue {
@@ -126,10 +126,10 @@ func (a *desktop) permissions(c *ui.Context, conv *client.Conversation) {
 			menu.Separator()
 		}
 		if plan {
-			if menu.Item("退出计划模式").Icon(permissionMenuIcons["plan"]).Chosen() {
+			if menu.Item(tr("退出计划模式")).Icon(permissionMenuIcons["plan"]).Chosen() {
 				a.store.Execute("/plan off")
 			}
-		} else if menu.Item("进入计划模式").Icon(permissionMenuIcons["plan"]).Chosen() {
+		} else if menu.Item(tr("进入计划模式")).Icon(permissionMenuIcons["plan"]).Chosen() {
 			a.store.Execute("/plan")
 		}
 	}, composerMenuStyle(ui.AnchorTopStart, ui.AnchorBottomStart))
@@ -294,9 +294,9 @@ func (a *desktop) configureSlash(c *ui.Context, input ui.Element, id string) {
 			Width(width).Padding(5).Radius(12).Background(c.Theme().Background).
 			Border(1, c.Theme().Border).Shadow(0, 4, 18, 0, ui.RGBA(0, 0, 0, 0.17))
 		if len(m.rows) == 0 {
-			label := "没有匹配的命令或技能"
+			label := tr("没有匹配的命令或技能")
 			if m.request != nil {
-				label = "正在加载技能…"
+				label = tr("正在加载技能…")
 			}
 			ui.Text(c, label).FontSize(13).Padding(7, 9).TextColor(c.Theme().TextMuted)
 			return
@@ -317,9 +317,9 @@ func (a *desktop) configureSlash(c *ui.Context, input ui.Element, id string) {
 
 func (a *desktop) slashRow(c *ui.Context, i int, row slashCandidate) {
 	m := &a.slash
-	kind := "命令"
+	kind := tr("命令")
 	if row.skill {
-		kind = "技能"
+		kind = tr("技能")
 	}
 	b := ui.ButtonBase(c).Label("/"+row.name+" "+kind).FillWidth().Radius(7).
 		MinHeight(36).Padding(5, 8).KeepFocus()

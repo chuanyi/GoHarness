@@ -26,7 +26,7 @@ func (a *desktop) refreshConnection() {
 }
 func (a *desktop) openConnection() {
 	if client.LocalSetup(a.store.Transport()) == nil {
-		a.status = "连接模型需要本地凭证服务"
+		a.status = tr("连接模型需要本地凭证服务")
 		return
 	}
 	a.connection = &connectionPanel{open: true}
@@ -38,9 +38,9 @@ func (a *desktop) renderConnection(c *ui.Context) {
 	ui.Modal(c, &p.open, func() {
 		ui.Column(c).Width(min(490, w-68)).Gap(8).Children(func() {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "连接模型").FontSize(22).Bold()
+				ui.Text(c, tr("连接模型")).FontSize(22).Bold()
 				ui.Spacer(c)
-				if ghost(c, "高级设置").Disabled(p.busy).Clicked() {
+				if ghost(c, tr("高级设置")).Disabled(p.busy).Clicked() {
 					p.open = false
 					a.openSystemSettings()
 				}
@@ -48,7 +48,7 @@ func (a *desktop) renderConnection(c *ui.Context) {
 			d := &p.draft
 			before := p.previous
 			ui.Row(c).Gap(6).Children(func() {
-				for i, label := range []string{"DeepSeek 官方", "OpenAI 兼容服务"} {
+				for i, label := range []string{tr("DeepSeek 官方"), tr("OpenAI 兼容服务")} {
 					if ui.Button(c, label).Selected(d.Compatible == (i == 1)).Disabled(p.busy).Clicked() && d.Compatible != (i == 1) {
 						*d = client.Connection{Compatible: i == 1}
 						p.generation++
@@ -56,10 +56,10 @@ func (a *desktop) renderConnection(c *ui.Context) {
 				}
 			})
 			if d.Compatible {
-				ui.Text(c, "API 地址").FontSize(13).Bold()
-				ui.TextInput(c.Key("address"), &d.Address).Label("API 地址").Placeholder("https://example.com/v1").FillWidth().AutoFocus().Disabled(p.busy)
-				small(c, "填写服务基址（含所需版本），无需填写 /chat/completions")
-				ui.Checkbox(c, &d.Anonymous, "免认证服务").Disabled(p.busy)
+				ui.Text(c, tr("API 地址")).FontSize(13).Bold()
+				ui.TextInput(c.Key("address"), &d.Address).Label(tr("API 地址")).Placeholder("https://example.com/v1").FillWidth().AutoFocus().Disabled(p.busy)
+				small(c, tr("填写服务基址（含所需版本），无需填写 /chat/completions"))
+				ui.Checkbox(c, &d.Anonymous, tr("免认证服务")).Disabled(p.busy)
 				if d.Anonymous {
 					if d.Key != "" {
 						p.generation++
@@ -69,14 +69,14 @@ func (a *desktop) renderConnection(c *ui.Context) {
 			}
 			if !d.Anonymous {
 				ui.Text(c, "API Key").FontSize(13).Bold()
-				field := ui.TextInput(c.Key(fmt.Sprintf("secret-%p-%d", p, p.generation)), &d.Key).Password().Label("API Key").Placeholder("输入密钥").FillWidth().Disabled(p.busy)
+				field := ui.TextInput(c.Key(fmt.Sprintf("secret-%p-%d", p, p.generation)), &d.Key).Password().Label("API Key").Placeholder(tr("输入密钥")).FillWidth().Disabled(p.busy)
 				if !d.Compatible {
 					field.AutoFocus()
 				}
 			}
 			if d.Compatible {
-				ui.Text(c, "模型 ID").FontSize(13).Bold()
-				ui.TextInput(c.Key("model"), &d.Model).Label("模型 ID").Placeholder("test-model").FillWidth().Disabled(p.busy)
+				ui.Text(c, tr("模型 ID")).FontSize(13).Bold()
+				ui.TextInput(c.Key("model"), &d.Model).Label(tr("模型 ID")).Placeholder("test-model").FillWidth().Disabled(p.busy)
 			}
 			p.previous = *d
 			if before != *d {
@@ -86,31 +86,31 @@ func (a *desktop) renderConnection(c *ui.Context) {
 			}
 			v := setup.Destination(*d)
 			if !d.Compatible {
-				ui.Text(c, v.Address+"  ·  "+v.Model).FontSize(13)
+				ui.Text(c, tr(v.Address)+"  ·  "+v.Model).FontSize(13)
 			}
 			if msg := v.Origin(); msg != "" {
-				small(c, msg)
+				small(c, connectionText(msg, v.Ref))
 			}
 			if !d.Anonymous {
-				small(c, "本地明文保存于 "+setup.Path())
+				small(c, tr("本地明文保存于 ")+setup.Path())
 			}
-			small(c, client.ConnectCost)
+			small(c, tr(client.ConnectCost))
 			if p.note != "" {
 				ui.Text(c, p.note).FontSize(13)
 			}
 			ui.Row(c).FillWidth().Gap(7).Children(func() {
 				if p.cancel != nil {
-					if ui.Button(c, "停止测试").Clicked() {
+					if ui.Button(c, tr("停止测试")).Clicked() {
 						p.cancel()
 					}
-				} else if ui.Button(c, "测试连接").Disabled(p.busy || v.Source == "env").Clicked() {
+				} else if ui.Button(c, tr("测试连接")).Disabled(p.busy || v.Source == "env").Clicked() {
 					a.runConnection(p, false)
 				}
 				ui.Spacer(c)
-				if ui.Button(c, "取消").Disabled(p.busy && p.cancel == nil).Clicked() {
+				if ui.Button(c, tr("取消")).Disabled(p.busy && p.cancel == nil).Clicked() {
 					p.open = false
 				}
-				if ui.PrimaryButton(c, "保存并设为默认").Disabled(p.busy || v.Source == "env").Clicked() {
+				if ui.PrimaryButton(c, tr("保存并设为默认")).Disabled(p.busy || v.Source == "env").Clicked() {
 					a.runConnection(p, true)
 				}
 			})
@@ -133,12 +133,12 @@ func (a *desktop) runConnection(p *connectionPanel, save bool) {
 	setup := client.LocalSetup(a.store.Transport())
 	d, replace := p.draft, p.replace
 	p.busy = true
-	p.note = "正在保存…"
+	p.note = tr("正在保存…")
 	ctx, cancel := context.WithCancel(context.Background())
 	if !save {
 		p.cancel = cancel
 		p.verified = false
-		p.note = "正在测试连接…"
+		p.note = tr("正在测试连接…")
 	}
 	go func() {
 		defer cancel()
@@ -157,11 +157,11 @@ func (a *desktop) runConnection(p *connectionPanel, save bool) {
 			p.cancel = nil
 			p.replace = err == client.ErrReplace
 			if err != nil {
-				p.note = err.Error()
+				p.note = connectionText(err.Error(), setup.Destination(d).Ref)
 				return
 			}
 			if !save {
-				p.note = "连接测试成功 · 尚未保存"
+				p.note = tr("连接测试成功 · 尚未保存")
 				p.verified = true
 				return
 			}
@@ -169,13 +169,13 @@ func (a *desktop) runConnection(p *connectionPanel, save bool) {
 			a.connection = nil
 			a.showConnect = false
 			a.store.SetDefaultModel(result)
-			a.status = "已保存并设为共享默认 · 连接未验证"
+			a.status = tr("已保存并设为共享默认 · 连接未验证")
 			if p.verified {
-				a.status = "已保存并设为共享默认 · 测试成功"
+				a.status = tr("已保存并设为共享默认 · 测试成功")
 			}
 			if conv := a.conversation(); conv != nil {
 				if conv.ModelOverride.Model != "" {
-					a.status += " · 当前会话仍使用独立模型 " + conv.ModelOverride.Label()
+					a.status += tr(" · 当前会话仍使用独立模型 ") + conv.ModelOverride.Label()
 				}
 				a.store.LoadModels(func(err error) {
 					if err == nil {

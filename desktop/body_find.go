@@ -251,9 +251,9 @@ func (a *desktop) findBar(c *ui.Context, conv *client.Conversation, rows []trans
 	}
 	ui.Row(c.Key("body find")).FillWidth().Shrink(0).Padding(4, 16).Gap(5).AlignItems(ui.Center).Children(func() {
 		if width >= 570 {
-			small(c, "本会话")
+			small(c, tr("本会话"))
 		}
-		field := ui.TextInput(c, &f.query).Search().Label("查找正文").Placeholder("查找消息和回复").Grow(1).MinWidth(0)
+		field := ui.TextInput(c, &f.query).Search().Label(tr("查找正文")).Placeholder(tr("查找消息和回复")).Grow(1).MinWidth(0)
 		if f.focus {
 			field.Focus()
 			f.focus = false
@@ -291,20 +291,20 @@ func (a *desktop) findBar(c *ui.Context, conv *client.Conversation, rows []trans
 		n := len(f.hits)
 		status := ""
 		if f.indexed != "" {
-			status = "无匹配"
+			status = tr("无匹配")
 			if n > 0 {
-				status = fmt.Sprintf("%d / %d 条", f.current+1, n)
+				status = fmt.Sprintf(tr("%d / %d 条"), f.current+1, n)
 			}
 			if a.more && a.before <= 0 {
 				f.failed = true
 			}
 			if f.failed {
-				status = fmt.Sprintf("部分结果 · %d 条", n)
+				status = fmt.Sprintf(tr("部分结果 · %d 条"), n)
 			} else if a.more || a.paging {
 				if n == 0 {
-					status = "查找中…"
+					status = tr("查找中…")
 				} else {
-					status += " · 查找中…"
+					status += tr(" · 查找中…")
 				}
 				if !a.paging && !composing {
 					a.loadHistoryPage(f)
@@ -312,7 +312,7 @@ func (a *desktop) findBar(c *ui.Context, conv *client.Conversation, rows []trans
 			}
 		}
 		small(c, status)
-		if f.failed && a.before > 0 && ghost(c, "重试").Clicked() {
+		if f.failed && a.before > 0 && ghost(c, tr("重试")).Clicked() {
 			f.failed = false
 			f.focus = true
 			c.Invalidate()
@@ -321,14 +321,14 @@ func (a *desktop) findBar(c *ui.Context, conv *client.Conversation, rows []trans
 			icon  *ui.SVG
 			label string
 			step  int
-		}{{findUpIcon, "上一条 (Shift+Enter)", -1}, {findDownIcon, "下一条 (Enter)", 1}} {
+		}{{findUpIcon, tr("上一条 (Shift+Enter)"), -1}, {findDownIcon, tr("下一条 (Enter)"), 1}} {
 			if desktopIconButton(c, b.icon, b.label, 28, 28).Disabled(n == 0).Clicked() {
 				f.step = b.step
 				f.focus = true
 				c.Invalidate()
 			}
 		}
-		if desktopIconButton(c, closeIcon, "返回原位 (Esc)", 28, 28).Clicked() {
+		if desktopIconButton(c, closeIcon, tr("返回原位 (Esc)"), 28, 28).Clicked() {
 			a.closeBodyFind(true)
 			c.Invalidate()
 		}

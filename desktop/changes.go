@@ -122,7 +122,7 @@ func (a *desktop) openDiff(review *changeReview, index int) {
 	review.rev++
 	rev := review.rev
 	file := &review.card.summary.Files[index]
-	review.file, review.diff, review.status = file, nil, "正在生成差异…"
+	review.file, review.diff, review.status = file, nil, tr("正在生成差异…")
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -133,17 +133,17 @@ func (a *desktop) openDiff(review *changeReview, index int) {
 		case err != nil:
 			status = err.Error()
 		case diff == nil:
-			status = "文件差异已不可用"
+			status = tr("文件差异已不可用")
 		case file.Status == "renamed" && file.SameContent:
-			status = "仅路径变化，内容一致"
+			status = tr("仅路径变化，内容一致")
 		case diff.Kind != "text":
-			status = "后端未提供此文件的文本差异"
+			status = tr("后端未提供此文件的文本差异")
 		case len(diff.Hunks) == 0:
-			status = "没有文本行变更"
+			status = tr("没有文本行变更")
 		default:
 			viewer = newDiffViewer(diff)
 			if diff.Coarse {
-				status = "此差异按整段替换显示"
+				status = tr("此差异按整段替换显示")
 			}
 		}
 		a.win.Update(func() {
@@ -192,7 +192,7 @@ func (a *desktop) renderChangeCard(c *ui.Context, it *client.Item) {
 	key := changeKey{a.focusID, it.ChangeSeq}
 	card := a.changeCardFor(key)
 	summary := card.summary
-	title := "工作区变化"
+	title := tr("工作区变化")
 	if card.available {
 		title = changedFilesLabel(summary.Total)
 	} else if it.ChangeCount != nil {
@@ -209,18 +209,18 @@ func (a *desktop) renderChangeCard(c *ui.Context, it *client.Item) {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 				ui.Text(c, title).FontSize(13).FontWeight(650).SingleLine().Ellipsis("…")
 				if it.Turn > 0 {
-					small(c, fmt.Sprintf("第 %d 轮", it.Turn))
+					small(c, fmt.Sprintf(tr("第 %d 轮"), it.Turn))
 				}
 			})
-			if ui.Button(c, "查看变更").Height(28).Padding(0, 9).FontSize(12).Shrink(0).Clicked() {
+			if ui.Button(c, tr("查看变更")).Height(28).Padding(0, 9).FontSize(12).Shrink(0).Clicked() {
 				a.openChanges(key.id, key.seq)
 			}
 		})
 		ui.Column(c).FillWidth().MinWidth(0).Padding(3, 5).Children(func() {
 			if !card.available {
-				status := "正在读取变更…"
+				status := tr("正在读取变更…")
 				if card.ready {
-					status = "此回合的变更快照已不可用"
+					status = tr("此回合的变更快照已不可用")
 				}
 				ui.Text(c, status).Padding(5, 6).FontSize(12).TextColor(t.TextMuted)
 				return
@@ -236,9 +236,9 @@ func (a *desktop) renderChangeCard(c *ui.Context, it *client.Item) {
 				}
 			}
 			if len(summary.Files) > previewLimit {
-				label := fmt.Sprintf("再显示 %d 个文件", len(summary.Files)-previewLimit)
+				label := fmt.Sprintf(tr("再显示 %d 个文件"), len(summary.Files)-previewLimit)
 				if card.expanded {
-					label = "收起文件列表"
+					label = tr("收起文件列表")
 				}
 				button := sidebarButton(c.Key("all changed files"), label).Height(28).AlignSelf(ui.Start)
 				if button.Expanded(card.expanded).Clicked() {
@@ -259,36 +259,36 @@ func (a *desktop) renderChangeCard(c *ui.Context, it *client.Item) {
 }
 
 func changedFilesLabel(count int) string {
-	return fmt.Sprintf("工作区变化 · %d 个文件", count)
+	return fmt.Sprintf(tr("工作区变化 · %d 个文件"), count)
 }
 
 func changeCoverageLabel(summary workspacechanges.Summary) string {
-	return fmt.Sprintf("快照包含 %d 个文件的详情", len(summary.Files))
+	return fmt.Sprintf(tr("快照包含 %d 个文件的详情"), len(summary.Files))
 }
 
 func changeSource(file workspacechanges.ChangedFile) string {
 	if file.ToolVerified {
-		return "已核验工具写入"
+		return tr("已核验工具写入")
 	}
-	return "来源未确认"
+	return tr("来源未确认")
 }
 
 func changeScope(c *ui.Context, summary workspacechanges.Summary) {
 	if summary.Total > len(summary.Files) || slices.ContainsFunc(summary.Files, func(f workspacechanges.ChangedFile) bool { return !f.ToolVerified }) {
-		small(c, "回合期间的工作区变化，可能包含手动编辑。")
+		small(c, tr("回合期间的工作区变化，可能包含手动编辑。"))
 	}
 }
 
 func changeLabel(status string) string {
 	switch status {
 	case "added":
-		return "新增"
+		return tr("新增")
 	case "deleted":
-		return "删除"
+		return tr("删除")
 	case "modified":
-		return "修改"
+		return tr("修改")
 	case "renamed":
-		return "改名"
+		return tr("改名")
 	}
 	return ""
 }
@@ -319,7 +319,7 @@ func changeFileButton(c *ui.Context, file workspacechanges.ChangedFile) ui.Eleme
 	t := c.Theme()
 	description := file.Display
 	if file.OldDisplay != "" {
-		description += "\n原路径 " + file.OldDisplay
+		description += tr("\n原路径 ") + file.OldDisplay
 	}
 	button := sidebarButton(c, file.Display).FillWidth().MinWidth(0).Height(30).Padding(0, 6).Gap(5).Tooltip(description).Description(changeLabel(file.Status) + " " + description + " · " + changeSource(file))
 	if file.OldDisplay != "" {
@@ -336,7 +336,7 @@ func changeFileButton(c *ui.Context, file workspacechanges.ChangedFile) ui.Eleme
 				ui.Text(c, file.Display[separator:]).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 			})
 			if file.OldDisplay != "" {
-				ui.Text(c, "原 · "+file.OldDisplay).FontSize(11).TextColor(t.TextMuted).SingleLine().Ellipsis("…")
+				ui.Text(c, tr("原 · ")+file.OldDisplay).FontSize(11).TextColor(t.TextMuted).SingleLine().Ellipsis("…")
 			}
 		})
 		ui.Text(c, changeSource(file)).FontSize(11).TextColor(t.TextMuted).Shrink(0)
@@ -348,12 +348,12 @@ func changeFileButton(c *ui.Context, file workspacechanges.ChangedFile) ui.Eleme
 func (a *desktop) captureNotice(c *ui.Context, turn int) {
 	ui.Column(c).FillWidth().MinWidth(0).Gap(3).Padding(8, 10).Radius(8).Background(c.Theme().Surface).Children(func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-			ui.Text(c, fmt.Sprintf("第 %d 轮 · 变更采集失败", turn)).FontSize(12).FontWeight(650).Grow(1).MinWidth(0)
-			if a.canUseInspectorTab(inspectorFiles) && ghost(c, "查看当前文件").FontSize(12).Height(25).Clicked() {
+			ui.Text(c, fmt.Sprintf(tr("第 %d 轮 · 变更采集失败"), turn)).FontSize(12).FontWeight(650).Grow(1).MinWidth(0)
+			if a.canUseInspectorTab(inspectorFiles) && ghost(c, tr("查看当前文件")).FontSize(12).Height(25).Clicked() {
 				a.showFile(a.focusID, ".", true)
 			}
 		})
-		small(c, "文件可能已修改，但未能生成变更记录。")
+		small(c, tr("文件可能已修改，但未能生成变更记录。"))
 	})
 }
 
@@ -373,12 +373,12 @@ func (a *desktop) changePanel(c *ui.Context, review *changeReview) {
 		conv := a.conversation()
 		seq, failure := latestChange(conv, review.changeKey)
 		if failure > 0 {
-			small(c, fmt.Sprintf("第 %d 轮采集失败 · 当前显示历史记录", failure))
+			small(c, fmt.Sprintf(tr("第 %d 轮采集失败 · 当前显示历史记录"), failure))
 		}
 		if seq > 0 {
-			label := "查看最新变更"
+			label := tr("查看最新变更")
 			if failure > 0 {
-				label = fmt.Sprintf("查看第 %d 轮变更", conv.ChangeTurn)
+				label = fmt.Sprintf(tr("查看第 %d 轮变更"), conv.ChangeTurn)
 			}
 			if ghost(c, label).Height(25).FontSize(12).AlignSelf(ui.End).Clicked() {
 				a.openChanges(review.id, seq)
@@ -390,19 +390,19 @@ func (a *desktop) changePanel(c *ui.Context, review *changeReview) {
 			return
 		}
 		if !review.card.available {
-			ui.Text(c, "回合变更").FontWeight(650)
+			ui.Text(c, tr("回合变更")).FontWeight(650)
 			if !review.card.ready {
-				small(c, "正在读取变更…")
+				small(c, tr("正在读取变更…"))
 				return
 			}
-			small(c, "此回合的变更快照已不可用")
+			small(c, tr("此回合的变更快照已不可用"))
 			return
 		}
 		summary := review.card.summary
 		ui.Row(c).FillWidth().MinWidth(0).AlignItems(ui.Center).Padding(8, 9).Gap(8).Radius(8).Background(t.Surface).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 				ui.Text(c, changedFilesLabel(summary.Total)).FontWeight(650).SingleLine().Ellipsis("…")
-				small(c, fmt.Sprintf("第 %d 轮", summary.Turn))
+				small(c, fmt.Sprintf(tr("第 %d 轮"), summary.Turn))
 			})
 			changeCounts(c, summary.Added, summary.Deleted)
 		})
@@ -435,21 +435,21 @@ func (a *desktop) diffDetail(c *ui.Context, r *changeReview) {
 		c.OnShortcut(ui.Ctrl, ui.KeyK, func() { a.openDiff(r, r.index-1) })
 	}
 	row(func() {
-		list := button("‹ 列表").Label("返回变更列表")
+		list := button(tr("‹ 列表")).Label(tr("返回变更列表"))
 		// Keep scoped shortcuts alive when the next file has no editor (e.g. a pure rename).
 		if r.focusNavigation {
 			list.Focus()
 			r.focusNavigation = false
 		}
 		back = list.Clicked()
-		small(c, fmt.Sprintf("第 %d 轮 · 历史快照", r.card.summary.Turn))
+		small(c, fmt.Sprintf(tr("第 %d 轮 · 历史快照"), r.card.summary.Turn))
 		ui.Spacer(c)
 		if n > 1 {
-			if button("←").Label("上一文件").Tooltip("上一文件  Ctrl+K").Disabled(r.index == 0).Clicked() {
+			if button("←").Label(tr("上一文件")).Tooltip(tr("上一文件  Ctrl+K")).Disabled(r.index == 0).Clicked() {
 				step = -1
 			}
 			ui.Text(c, fmt.Sprintf("%d / %d", r.index+1, n)).FontSize(12).FontWeight(650).SingleLine().Shrink(0)
-			if button("→").Label("下一文件").Tooltip("下一文件  Ctrl+J").Disabled(r.index == n-1).Clicked() {
+			if button("→").Label(tr("下一文件")).Tooltip(tr("下一文件  Ctrl+J")).Disabled(r.index == n-1).Clicked() {
 				step = 1
 			}
 		}
@@ -468,22 +468,22 @@ func (a *desktop) diffDetail(c *ui.Context, r *changeReview) {
 		fileCounts(c, f)
 	})
 	if f.OldDisplay != "" {
-		ui.Text(c, "原路径   "+f.OldDisplay).FontSize(12).TextColor(c.Theme().TextMuted).MaxLines(2).Ellipsis("…").Tooltip(f.OldDisplay)
+		ui.Text(c, tr("原路径   ")+f.OldDisplay).FontSize(12).TextColor(c.Theme().TextMuted).MaxLines(2).Ellipsis("…").Tooltip(f.OldDisplay)
 	}
 	row(func() {
 		small(c, changeSource(f))
 		ui.Spacer(c)
 		if v := r.diff; v != nil {
-			label := "改用横滚"
+			label := tr("改用横滚")
 			if !v.Wrap {
-				label = "改用折行"
+				label = tr("改用折行")
 			}
 			if button(label).Clicked() {
 				v.Wrap = !v.Wrap
 				v.KeepScrollbars = !v.Wrap
 			}
 		}
-		if f.Status != "deleted" && button("打开当前文件").Clicked() {
+		if f.Status != "deleted" && button(tr("打开当前文件")).Clicked() {
 			a.inspectPath(f.Path, r.line)
 		}
 	})
@@ -495,7 +495,7 @@ func (a *desktop) diffDetail(c *ui.Context, r *changeReview) {
 			v.SetScrollY(r.restore)
 			r.restore = 0
 		}
-		editor.DiffView(c.Key(r.rev), v).Label("文件差异").Grow(1).MinHeight(0).FillWidth()
+		editor.DiffView(c.Key(r.rev), v).Label(tr("文件差异")).Grow(1).MinHeight(0).FillWidth()
 		if r.restore > 0 {
 			c.AnimationFrame()
 		}

@@ -76,7 +76,7 @@ func (a *desktop) releaseShellView(state *desktopShell) {
 // The window owns the waiters. Closing a tab removes it from shells.
 func (a *desktop) prepareShell(state *desktopShell) bool {
 	state.preparing = true
-	state.status = "正在准备终端组件，首次使用可能需要下载…"
+	state.status = tr("正在准备终端组件，首次使用可能需要下载…")
 	if a.shellLoading {
 		return false
 	}
@@ -95,7 +95,7 @@ func (a *desktop) finishShellLoad(err error) {
 		for _, state := range a.shells {
 			if state.preparing {
 				state.preparing = false
-				state.status = "终端组件加载失败，请检查网络或组件安装后重试。" + err.Error()
+				state.status = tr("终端组件加载失败，请检查网络或组件安装后重试。") + err.Error()
 			}
 		}
 	}
@@ -120,7 +120,7 @@ func (a *desktop) startShell(id string, state *desktopShell) {
 		return
 	}
 	state.preparing = false
-	state.id, state.status, state.busy = shellID(), "正在创建终端…", true
+	state.id, state.status, state.busy = shellID(), tr("正在创建终端…"), true
 	t := a.store.Transport()
 	key, selected := state.id, state.selected
 	go func() {
@@ -198,12 +198,12 @@ func (a *desktop) attachShell(id string, state *desktopShell) {
 				state.info = *info
 				state.status = ""
 				if info.State == "exited" {
-					state.status = "进程已退出"
+					state.status = tr("进程已退出")
 					if info.ExitCode != nil {
-						state.status = fmt.Sprintf("进程已退出 · %d", *info.ExitCode)
+						state.status = fmt.Sprintf(tr("进程已退出 · %d"), *info.ExitCode)
 					}
 				} else if info.ControllerID == nil || string(*info.ControllerID) != req["attachmentId"] {
-					state.status = "只读 · 输入由另一个终端视图控制"
+					state.status = tr("只读 · 输入由另一个终端视图控制")
 				}
 			}
 			if err != nil {
@@ -236,7 +236,7 @@ func (a *desktop) closeShell(id string, state *desktopShell, restart bool) {
 		return
 	}
 	key := state.id
-	state.status, state.busy = "正在关闭终端…", true
+	state.status, state.busy = tr("正在关闭终端…"), true
 	a.call("terminal/close", map[string]string{"agentId": id, "id": key}, nil, func(err error) {
 		if a.shells[id] != state || state.id != key {
 			return
@@ -275,7 +275,7 @@ func (a *desktop) renderShell(c *ui.Context, id string) {
 	state := a.shells[id]
 	if state == nil {
 		ui.Row(c).Padding(12).Children(func() {
-			if ui.PrimaryButton(c, "启动终端").Clicked() {
+			if ui.PrimaryButton(c, tr("启动终端")).Clicked() {
 				a.ensureShell(id)
 			}
 		})
@@ -291,13 +291,13 @@ func (a *desktop) renderShell(c *ui.Context, id string) {
 		ui.Row(c).FillWidth().Padding(3, 8).AlignItems(ui.Center).Gap(5).Children(func() {
 			title := state.info.Shell.Name
 			if title == "" {
-				title = "终端"
+				title = tr("终端")
 			}
 			if len(state.profiles) > 1 {
 				ui.PopoverMenuButton(c, title, func(m *ui.Menu) {
 					a.menuOpen = true
 					for _, profile := range state.profiles {
-						if m.Item("使用 " + profile.Name + " 重开").Disabled(state.selected == profile.Path).Chosen() {
+						if m.Item(fmt.Sprintf(tr("使用 %s 重开"), profile.Name)).Disabled(state.selected == profile.Path).Chosen() {
 							state.selected = profile.Path
 							a.closeShell(id, state, true)
 						}
@@ -307,14 +307,14 @@ func (a *desktop) renderShell(c *ui.Context, id string) {
 				ui.Text(c, title).FontWeight(650).FontSize(12)
 			}
 			ui.Text(c, state.info.Cwd).FontSize(11).MaxLines(1).Ellipsis("…").MinWidth(0).Grow(1).Tooltip(state.info.Cwd)
-			action := "重开"
+			action := tr("重开")
 			if state.id == "" && !state.preparing {
-				action = "重试"
+				action = tr("重试")
 			}
 			if ghost(c, action).Disabled(state.busy || state.preparing).Clicked() {
 				a.closeShell(id, state, true)
 			}
-			if ghost(c, "关闭").Label("关闭终端").Disabled(state.busy).Clicked() {
+			if ghost(c, tr("关闭")).Label(tr("关闭终端")).Disabled(state.busy).Clicked() {
 				a.closeShell(id, state, false)
 			}
 		})
@@ -398,7 +398,7 @@ func (s *shellConn) Read(p []byte) (int, error) {
 				continue
 			}
 			if f.Sequence != s.seq+1 {
-				err := errors.New("终端输出中断，收起后重新打开可恢复")
+				err := errors.New(tr("终端输出中断，收起后重新打开可恢复"))
 				s.onState(nil, err)
 				return 0, err
 			}
@@ -424,7 +424,7 @@ func (s *shellConn) Write(p []byte) (int, error) {
 	}
 	// Keep a paste a single ordered write, bounded by the controller.
 	if len(p) > s.env.MaxInputBytes {
-		s.onState(nil, errors.New("终端输入超过单次粘贴大小限制"))
+		s.onState(nil, errors.New(tr("终端输入超过单次粘贴大小限制")))
 		return len(p), nil
 	}
 	req := maps.Clone(s.req)

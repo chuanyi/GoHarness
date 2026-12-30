@@ -91,10 +91,10 @@ func (a *desktop) jumpLatest(c *ui.Context, available float32) {
 	gutter := (available - messageWidth) / 2
 	const pillWidth = 104
 	compact := gutter < pillWidth+12+16 // text clearance and scrollbar clearance
-	label := "回到最新"
+	label := tr("回到最新")
 	width := float32(34)
 	if a.latest.added {
-		label = "有新内容，回到最新"
+		label = tr("有新内容，回到最新")
 		if !compact {
 			width = pillWidth
 		}
@@ -123,7 +123,7 @@ func (a *desktop) jumpLatest(c *ui.Context, available float32) {
 		if a.latest.added && compact {
 			ui.Box(c).Absolute().Right(1).Top(1).Size(9, 9).Radius(5).Background(t.Accent).Border(1, t.Background)
 		} else if a.latest.added {
-			ui.Text(c, "有新内容").FontSize(13).FontWeight(550).SingleLine()
+			ui.Text(c, tr("有新内容")).FontSize(13).FontWeight(550).SingleLine()
 		}
 	})
 	if b.Clicked() {

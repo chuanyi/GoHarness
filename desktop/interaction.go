@@ -35,9 +35,9 @@ func (a *desktop) approval(c *ui.Context, ask *client.Ask) {
 	ui.Row(c).FillWidth().Gap(6).Children(func() {
 		ui.Text(c, preview.title).Grow(1).MinWidth(0).SingleLine().Ellipsis("…").Tooltip(preview.title).FontWeight(650).Selectable()
 		if preview.detail != "" {
-			label := "查看参数"
+			label := tr("查看参数")
 			if a.expandedApproval == ask {
-				label = "收起参数"
+				label = tr("收起参数")
 			}
 			if ghost(c, label).Clicked() {
 				if a.expandedApproval == ask {
@@ -53,7 +53,7 @@ func (a *desktop) approval(c *ui.Context, ask *client.Ask) {
 		if i := slices.IndexFunc(conv.Children, func(ch client.ChildRef) bool { return ch.ID == ask.AgentID }); i >= 0 && conv.Children[i].Label != "" {
 			label = conv.Children[i].Label
 		}
-		origin := "请求来自子代理 · " + label
+		origin := tr("请求来自子代理 · ") + label
 		if preview.location == "" {
 			preview.location = origin
 		} else {
@@ -66,7 +66,7 @@ func (a *desktop) approval(c *ui.Context, ask *client.Ask) {
 		detail = raw
 	}
 	if detail == "" {
-		detail = "等待工具参数，或后端未提供参数"
+		detail = tr("等待工具参数，或后端未提供参数")
 	}
 	ui.Scroll(c.Key(a.expandedApproval == ask)).FillWidth().MaxHeight(120).Children(func() {
 		ui.Column(c).FillWidth().Gap(4).Children(func() {
@@ -80,8 +80,8 @@ func (a *desktop) approval(c *ui.Context, ask *client.Ask) {
 		small(c, approvalScope(ask.Approval.ToolName))
 		ui.Spacer(c)
 		disabled := a.answering != ""
-		reject := ui.Button(c, "拒绝").Disabled(disabled)
-		allow := ui.PrimaryButton(c, "允许一次").Disabled(disabled)
+		reject := ui.Button(c, tr("拒绝")).Disabled(disabled)
+		allow := ui.PrimaryButton(c, tr("允许一次")).Disabled(disabled)
 		// The approval row disappears after the decision. Preserve ongoing
 		// text editing without forwarding subsequent keys to a shell.
 		if c.FocusTakesText() && !a.shellInputFocused {
@@ -99,9 +99,9 @@ func (a *desktop) approval(c *ui.Context, ask *client.Ask) {
 
 func approvalScope(tool string) string {
 	if tool == "permission_preset" {
-		return "更改该会话权限，重启后仍生效"
+		return tr("更改该会话权限，重启后仍生效")
 	}
-	return "授权仅用于这次工具请求"
+	return tr("授权仅用于这次工具请求")
 }
 
 func approvalArgs(conv *client.Conversation, ask *client.Ask) string {
@@ -160,7 +160,7 @@ func (a *desktop) questions(c *ui.Context, ask *client.Ask) {
 			return
 		}
 	}
-	ui.Text(c, "需要你的回答").FontWeight(650)
+	ui.Text(c, tr("需要你的回答")).FontWeight(650)
 	ui.Scroll(c).MaxHeight(178).FillWidth().Children(func() {
 		ui.Column(c).FillWidth().Gap(9).Children(func() {
 			for _, q := range ask.Questions {
@@ -176,10 +176,10 @@ func (a *desktop) questions(c *ui.Context, ask *client.Ask) {
 		}
 	}
 	ui.Row(c).Gap(7).Justify(ui.End).Children(func() {
-		if ui.Button(c, "跳过").Disabled(a.answering != "").Clicked() {
+		if ui.Button(c, tr("跳过")).Disabled(a.answering != "").Clicked() {
 			a.answer(ask, map[string]any{"answers": []client.QuestionAnswer{}})
 		}
-		if ui.PrimaryButton(c, "提交回答").Disabled(a.answering != "" || len(answers) != len(ask.Questions)).Clicked() {
+		if ui.PrimaryButton(c, tr("提交回答")).Disabled(a.answering != "" || len(answers) != len(ask.Questions)).Clicked() {
 			a.answer(ask, map[string]any{"answers": answers})
 		}
 	})
@@ -187,23 +187,23 @@ func (a *desktop) questions(c *ui.Context, ask *client.Ask) {
 
 func (a *desktop) planReview(c *ui.Context, ask *client.Ask, q client.Question, feedback *string) {
 	if ask.AgentID != a.focusID {
-		small(c, "计划来自子代理")
+		small(c, tr("计划来自子代理"))
 	}
-	ui.Text(c, "审阅执行计划").FontWeight(650)
+	ui.Text(c, tr("审阅执行计划")).FontWeight(650)
 	ui.Scroll(c.Key(ask.EventID)).MaxHeight(145).FillWidth().Children(func() {
 		markdown.View(c, q.Detail, nil)
 	})
-	ui.TextArea(c, feedback).Height(49).FillWidth().Label("计划反馈").Placeholder("指出需要调整的内容").Disabled(a.answering != "")
+	ui.TextArea(c, feedback).Height(49).FillWidth().Label(tr("计划反馈")).Placeholder(tr("指出需要调整的内容")).Disabled(a.answering != "")
 	ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
 		send := func(label, custom string) {
 			a.answer(ask, map[string]any{"answers": []client.QuestionAnswer{
 				{ID: q.ID, Selected: []string{label}, Custom: custom},
 			}})
 		}
-		if ui.Button(c, "反馈后继续规划").Disabled(a.answering != "").Clicked() {
+		if ui.Button(c, tr("反馈后继续规划")).Disabled(a.answering != "").Clicked() {
 			send(planmode.KeepPlanningLabel, strings.TrimSpace(*feedback))
 		}
-		if ui.PrimaryButton(c, "批准并执行").Disabled(a.answering != "").Clicked() {
+		if ui.PrimaryButton(c, tr("批准并执行")).Disabled(a.answering != "").Clicked() {
 			send(q.Intent.Approve, "")
 		}
 	})
@@ -211,9 +211,9 @@ func (a *desktop) planReview(c *ui.Context, ask *client.Ask, q client.Question, 
 
 func (d *questionDraft) question(c *ui.Context, q client.Question) {
 	off, on := "○  ", "●  "
-	hint := "单选"
+	hint := tr("单选")
 	if q.MultiSelect {
-		hint = "多选"
+		hint = tr("多选")
 		off, on = "□  ", "■  "
 	}
 	ui.Text(c, q.Question+"  ·  "+hint).FontWeight(600).Selectable()
@@ -238,7 +238,7 @@ func (d *questionDraft) question(c *ui.Context, q client.Question) {
 			}
 		}
 	}
-	ui.TextInput(c, d.custom[q.ID]).Placeholder("填写其他回答").FillWidth()
+	ui.TextInput(c, d.custom[q.ID]).Placeholder(tr("填写其他回答")).FillWidth()
 }
 
 func questionOptionHint(option client.QuestionOption) string {

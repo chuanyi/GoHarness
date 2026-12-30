@@ -116,13 +116,13 @@ func (a *desktop) modalOpen() bool {
 func (a *desktop) header(c *ui.Context) {
 	t := c.Theme()
 	ui.Row(c).Height(sessionHeaderHeight).Shrink(0).Padding(6, 16).AlignItems(ui.Center).Gap(8).Children(func() {
-		title := "新会话"
+		title := tr("新会话")
 		conv := a.conversation()
 		if conv != nil && conv.Title != "" {
 			title = conv.Title
 		}
 		if child := a.child; child != nil {
-			if desktopIconButton(c, backIcon, "返回主会话", 27, 30).Clicked() {
+			if desktopIconButton(c, backIcon, tr("返回主会话"), 27, 30).Clicked() {
 				a.attach(a.focusID, a.focusPath)
 			}
 			a.sessionBreadcrumb(c, childName(child.ref))
@@ -133,24 +133,24 @@ func (a *desktop) header(c *ui.Context) {
 		if a.find == nil {
 			a.earlierButton(c)
 		}
-		if conv != nil && conv.Header.ID != "" && desktopIconButton(c.Key("find body"), searchIcon, "查找正文 (Ctrl+Shift+F)", 32, 32).Disabled(a.restoreAnchor != "").Clicked() {
+		if conv != nil && conv.Header.ID != "" && desktopIconButton(c.Key("find body"), searchIcon, tr("查找正文 (Ctrl+Shift+F)"), 32, 32).Disabled(a.restoreAnchor != "").Clicked() {
 			a.openBodyFind()
 		}
 		if conv != nil && conv.Header.ID != "" {
-			desktopIconButton(c.Key("session actions"), sessionActionsIcon, "会话操作", 32, 32).
+			desktopIconButton(c.Key("session actions"), sessionActionsIcon, tr("会话操作"), 32, 32).
 				TextColor(t.Text).PopoverMenuButton(func(m *ui.Menu) {
 				a.menuOpen = true
 				a.sessionMenu(m, conv.ID, title, conv.Running)
-				if conv.Running && m.Item("停止回合").Disabled(a.stopping[conv.ID]).Chosen() {
+				if conv.Running && m.Item(tr("停止回合")).Disabled(a.stopping[conv.ID]).Chosen() {
 					a.stopTurn(conv)
 				}
-				if a.hasCapability("schedule/catalog") && m.Item("会话调度").Chosen() {
+				if a.hasCapability("schedule/catalog") && m.Item(tr("会话调度")).Chosen() {
 					a.openSchedules(conv.ID)
 				}
 			})
-			label := "显示工作详情"
+			label := tr("显示工作详情")
 			if a.workDetailsOpen {
-				label = "隐藏工作详情"
+				label = tr("隐藏工作详情")
 			}
 			details := desktopIconButton(c.Key("toggle work details"), workDetailsIcon, label, 32, 32).TextColor(t.Text)
 			if a.workDetailsOpen {
@@ -164,9 +164,9 @@ func (a *desktop) header(c *ui.Context) {
 			}
 		}
 		openable := a.inspector || (conv != nil && conv.Header.ID != "")
-		label := "打开检查区"
+		label := tr("打开检查区")
 		if a.inspector {
-			label = "收起检查区"
+			label = tr("收起检查区")
 		}
 		toggle := desktopIconButton(c, inspectorIcon, label, 32, 32).Disabled(!openable)
 		if a.inspectorFocus && openable {
@@ -196,25 +196,25 @@ func (a *desktop) welcome(c *ui.Context) {
 	ui.Column(c).Grow(1).FillWidth().AlignItems(ui.Center).Justify(ui.Center).Padding(30).Gap(12).Children(func() {
 		switch {
 		case a.starting:
-			ui.Text(c, "正在启动 Harness…").FontSize(21)
+			ui.Text(c, tr("正在启动 Harness…")).FontSize(21)
 		case a.store == nil:
-			ui.Text(c, "无法启动 Harness").FontSize(21)
+			ui.Text(c, tr("无法启动 Harness")).FontSize(21)
 			ui.Text(c, a.status).Selectable()
 		case a.creating:
-			ui.Text(c, "正在创建会话…").FontSize(21)
+			ui.Text(c, tr("正在创建会话…")).FontSize(21)
 		case a.focusID != "":
 			if err := a.store.FollowError; err != nil {
-				ui.Text(c, "无法打开会话").FontSize(21)
+				ui.Text(c, tr("无法打开会话")).FontSize(21)
 				ui.Text(c, followErrorText(err)).Selectable()
-				if ui.PrimaryButton(c, "重试").Clicked() {
+				if ui.PrimaryButton(c, tr("重试")).Clicked() {
 					a.attach(a.focusID, a.focusPath)
 				}
 			} else {
-				ui.Text(c, "正在打开会话…").FontSize(21)
+				ui.Text(c, tr("正在打开会话…")).FontSize(21)
 			}
 		default:
-			ui.Text(c, "开始一项工作").FontSize(29).FontWeight(650)
-			if a.showConnect && ui.Button(c, "尚未连接模型 · 连接模型").Clicked() {
+			ui.Text(c, tr("开始一项工作")).FontSize(29).FontWeight(650)
+			if a.showConnect && ui.Button(c, tr("尚未连接模型 · 连接模型")).Clicked() {
 				a.openConnection()
 			}
 			if a.status != "" || a.store.Status != "" {
@@ -224,7 +224,7 @@ func (a *desktop) welcome(c *ui.Context) {
 			if path != "" && ui.PrimaryButton(c, a.newChatLabel(path)).Tooltip(a.newChatLabel(path)+"  Ctrl+N").Disabled(a.creating).Clicked() {
 				a.create(path)
 			}
-			if ghost(c, "打开项目文件夹").Clicked() {
+			if ghost(c, tr("打开项目文件夹")).Clicked() {
 				a.pickFolder()
 			}
 		}
@@ -236,11 +236,11 @@ func followErrorText(err error) string {
 	if errors.As(err, &remote) {
 		switch remote.Code {
 		case "session/not-found":
-			return "找不到该会话。"
+			return tr("找不到该会话。")
 		case "session/open-timeout":
-			return "等待会话记录超时。"
+			return tr("等待会话记录超时。")
 		case "session/follow-ended":
-			return "会话连接已中断。"
+			return tr("会话连接已中断。")
 		}
 	}
 	return err.Error()
@@ -260,7 +260,7 @@ func (a *desktop) transcript(c *ui.Context, conv *client.Conversation, width flo
 	}
 	if count == 0 {
 		ui.Column(c).Grow(1).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Gap(8).Children(func() {
-			ui.Text(c, "接下来做什么？").FontSize(28).FontWeight(650)
+			ui.Text(c, tr("接下来做什么？")).FontSize(28).FontWeight(650)
 			small(c, a.focusPath)
 		})
 		return
@@ -326,9 +326,9 @@ func (a *desktop) earlierButton(c *ui.Context) {
 	if !a.more {
 		return
 	}
-	label := "加载更早消息"
+	label := tr("加载更早消息")
 	if a.paging {
-		label = "加载中…"
+		label = tr("加载中…")
 	}
 	if ghost(c.Key("earlier"), label).FontSize(13).Disabled(a.paging).Clicked() {
 		a.loadEarlier()
@@ -372,14 +372,14 @@ func conversationMarkdown(t *ui.Theme) *markdown.Options {
 			}
 			box := ui.Column(c).Direction(ui.LeftToRight).AlignSelf(ui.Stretch).Clip().
 				Background(th.CodeBlockBackground).Border(1, t.Border).Radius(th.CodeBlockRadius).
-				Role(ui.RoleGroup).Label("代码，" + lang)
+				Role(ui.RoleGroup).Label(tr("代码，") + lang)
 			box.Children(func() {
 				ui.Row(c).AlignItems(ui.Center).Padding(4, 7, 4, th.FontSize*th.CodeBlockPadding).
 					Background(t.Text.Alpha(.035)).Children(func() {
 					ui.Text(c, lang).Grow(1).MinWidth(0).MaxLines(1).Ellipsis("…").Tooltip(lang).
 						FontSize(12).FontWeight(600).TextColor(t.TextMuted).Unselectable()
 					copyButton := b.CopyButton(c).Shrink(0).Padding(5, 10).Gap(6).Radius(6).
-						Label("复制代码").Tooltip("复制代码").FocusRing(true)
+						Label(tr("复制代码")).Tooltip(tr("复制代码")).FocusRing(true)
 					switch {
 					case copyButton.Pressed():
 						copyButton.Background(t.Accent.Alpha(.22))
@@ -415,7 +415,7 @@ func (a *desktop) message(c *ui.Context, it *client.Item, restored bool) {
 					})
 				}
 				for _, name := range it.Attachments {
-					small(c, "附件 · "+name)
+					small(c, tr("附件 · ")+name)
 				}
 				if a.child != nil {
 					return
@@ -469,7 +469,7 @@ func (a *desktop) message(c *ui.Context, it *client.Item, restored bool) {
 		}
 	case client.ItemError:
 		ui.Text(c, it.Text).Selectable().TextColor(t.Danger).FontSize(13)
-		if a.child == nil && ghost(c, "连接模型").Clicked() {
+		if a.child == nil && ghost(c, tr("连接模型")).Clicked() {
 			a.openConnection()
 		}
 	default:
@@ -485,20 +485,20 @@ func (a *desktop) composer(c *ui.Context, conv *client.Conversation) {
 		}
 		if a.child == nil && len(conv.Held) > 0 {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
-				label := fmt.Sprintf("未发送 · %d 条，待确认  %s", len(conv.Held), conv.HeldPreview())
+				label := fmt.Sprintf(tr("未发送 · %d 条，待确认  %s"), len(conv.Held), conv.HeldPreview())
 				ui.Text(c, label).FontSize(13).SingleLine().Ellipsis("…").MinWidth(0).Grow(1).Tooltip(label)
-				if ui.Button(c, "确认发至 "+conv.Model.Label()).Clicked() {
+				if ui.Button(c, tr("确认发至 ")+conv.Model.Label()).Clicked() {
 					a.store.ResolveHeld(true)
 				}
-				if ui.Button(c, "丢弃此条").Clicked() {
+				if ui.Button(c, tr("丢弃此条")).Clicked() {
 					a.store.ResolveHeld(false)
 				}
 			})
 		}
 		if len(conv.Queued) != 0 {
 			ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-				small(c, fmt.Sprintf("队列 · %d 条  %s", len(conv.Queued), ellipsis(conv.Queued[0], 48)))
-				if a.child == nil && !conv.Running && conv.QueueHead != "" && ui.Button(c, "继续队列").Clicked() {
+				small(c, fmt.Sprintf(tr("队列 · %d 条  %s"), len(conv.Queued), ellipsis(conv.Queued[0], 48)))
+				if a.child == nil && !conv.Running && conv.QueueHead != "" && ui.Button(c, tr("继续队列")).Clicked() {
 					a.store.ResumeQueue()
 				}
 			})
@@ -517,8 +517,8 @@ func (a *desktop) composer(c *ui.Context, conv *client.Conversation) {
 			a.attachmentCards(c, conv.ID)
 			width, _ := c.Size()
 			input := ui.TextArea(c.Key(conv.ID), &a.input).Lines(1, 6).MinHeight(39).FillWidth().
-				Padding(6, 5).FontSize(15).FixedLineHeight(22).Label("消息输入").
-				Placeholder("描述任务，或输入 @ 引用文件、/ 选择命令或技能").Background(ui.Transparent).BorderWidth(0).
+				Padding(6, 5).FontSize(15).FixedLineHeight(22).Label(tr("消息输入")).
+				Placeholder(tr("描述任务，或输入 @ 引用文件、/ 选择命令或技能")).Background(ui.Transparent).BorderWidth(0).
 				OnPaste(func(text string) bool { return a.pasteImage(conv.ID, text) }).
 				OnTextKey(func(k ui.TextKey) bool {
 					if a.references.open && a.references.composing {
@@ -549,8 +549,8 @@ func (a *desktop) composer(c *ui.Context, conv *client.Conversation) {
 				card.Border(1, t.Border.Mix(workbenchColors(c).accent, 0.56))
 			}
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(5).Children(func() {
-				if desktopIconButton(c, addAttachmentIcon, "添加附件", 32, 32).KeepFocus().
-					Tooltip("选择文件，或将文件拖到输入框").Disabled(a.sending[conv.ID]).Clicked() {
+				if desktopIconButton(c, addAttachmentIcon, tr("添加附件"), 32, 32).KeepFocus().
+					Tooltip(tr("选择文件，或将文件拖到输入框")).Disabled(a.sending[conv.ID]).Clicked() {
 					a.pickAttachments(conv.ID)
 				}
 				a.permissions(c, conv)
@@ -566,7 +566,7 @@ func (a *desktop) composer(c *ui.Context, conv *client.Conversation) {
 		status := strings.TrimSpace(a.status + " " + a.store.Status)
 		if failure := a.submissionErrors[conv.ID]; a.child == nil && failure != "" {
 			small(c, failure)
-			if ghost(c, "连接模型").Clicked() {
+			if ghost(c, tr("连接模型")).Clicked() {
 				a.openConnection()
 			}
 		}
@@ -587,7 +587,7 @@ func (a *desktop) renderWorkDetails(c *ui.Context, conv *client.Conversation, av
 		Width(min(340, availableWidth-2*inset)).Radius(12).
 		Background(workbenchColors(c).canvas).Border(1, c.Theme().Border).
 		Shadow(0, 3, 14, 0, ui.RGBA(0, 0, 0, 0.14)).Children(func() {
-		ui.Text(c, "工作详情").FontWeight(650).Padding(12, 16).
+		ui.Text(c, tr("工作详情")).FontWeight(650).Padding(12, 16).
 			BorderWidth(0, 0, 1, 0).BorderColor(c.Theme().Border)
 		a.details(c, conv)
 	})
@@ -603,7 +603,7 @@ func (a *desktop) details(c *ui.Context, conv *client.Conversation) {
 				workSection(c, func() { a.renderJobs(c, conv.ID) })
 			}
 			workSection(c, func() {
-				ui.Text(c, "工作目录").FontWeight(650)
+				ui.Text(c, tr("工作目录")).FontWeight(650)
 				ui.Text(c, a.focusPath).Selectable().FillWidth().Font("Consolas").FontSize(12)
 				if label := contextDetail(conv); label != "" {
 					small(c, label)
@@ -626,23 +626,23 @@ func workTodos(c *ui.Context, todos []client.Todo) {
 		}
 	}
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "执行清单").Grow(1).FontWeight(650)
+		ui.Text(c, tr("执行清单")).Grow(1).FontWeight(650)
 		if len(todos) != 0 {
 			small(c, fmt.Sprintf("%d / %d", done, len(todos)))
 		}
 	})
 	if len(todos) == 0 {
-		small(c, "暂无待办事项")
+		small(c, tr("暂无待办事项"))
 		return
 	}
-	ui.Progress(c, float64(done)/float64(len(todos))).Label("执行清单进度").FillWidth().Height(4)
+	ui.Progress(c, float64(done)/float64(len(todos))).Label(tr("执行清单进度")).FillWidth().Height(4)
 	for _, todo := range todos {
-		mark, status, color := "○", "待处理", c.Theme().TextMuted
+		mark, status, color := "○", tr("待处理"), c.Theme().TextMuted
 		switch todo.Status {
 		case "completed":
-			mark, status, color = "✓", "已完成", c.Theme().Success
+			mark, status, color = "✓", tr("已完成"), c.Theme().Success
 		case "in_progress":
-			mark, status, color = "◐", "进行中", workbenchColors(c).accent
+			mark, status, color = "◐", tr("进行中"), workbenchColors(c).accent
 		}
 		ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(7).Description(status).Children(func() {
 			ui.Text(c, mark).Width(14).Shrink(0).TextColor(color)
@@ -681,11 +681,11 @@ func contextDetail(conv *client.Conversation) string {
 	used, window := contextValues(conv)
 	switch {
 	case used > 0 && window > 0:
-		return fmt.Sprintf("上下文估算 · %d / %d tokens", used, window)
+		return fmt.Sprintf(tr("上下文估算 · %d / %d tokens"), used, window)
 	case used > 0:
-		return fmt.Sprintf("上下文估算 · %d tokens（上限未知）", used)
+		return fmt.Sprintf(tr("上下文估算 · %d tokens（上限未知）"), used)
 	case window > 0:
-		return fmt.Sprintf("上下文 · 占用未知 / %d tokens", window)
+		return fmt.Sprintf(tr("上下文 · 占用未知 / %d tokens"), window)
 	default:
 		return ""
 	}

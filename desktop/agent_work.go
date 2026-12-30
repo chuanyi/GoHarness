@@ -43,10 +43,10 @@ func (a *desktop) childThread(c *ui.Context, width float32) {
 	if err := a.store.FollowError; err != nil || conv == nil || conv.Header.ID == "" {
 		ui.Column(c).Grow(1).AlignItems(ui.Center).Justify(ui.Center).Gap(10).Children(func() {
 			if err == nil {
-				small(c, "正在打开子代理记录…")
+				small(c, tr("正在打开子代理记录…"))
 			} else {
 				ui.Text(c, followErrorText(err)).Selectable()
-				if ui.Button(c, "重试打开子代理").Clicked() {
+				if ui.Button(c, tr("重试打开子代理")).Clicked() {
 					a.followChild()
 				}
 			}
@@ -65,21 +65,21 @@ func (a *desktop) childThread(c *ui.Context, width float32) {
 			ui.Text(c, a.status).Selectable().TextColor(c.Theme().Danger)
 		}
 		if v.ref.Mode != "continuable" {
-			small(c, "一次性子代理记录")
+			small(c, tr("一次性子代理记录"))
 			return
 		}
 		if len(conv.Queued) > 0 {
-			small(c, fmt.Sprintf("队列 · %d 条  %s", len(conv.Queued), ellipsis(conv.Queued[0], 64)))
+			small(c, fmt.Sprintf(tr("队列 · %d 条  %s"), len(conv.Queued), ellipsis(conv.Queued[0], 64)))
 		}
 		ui.Column(c).FillWidth().Padding(9, 12).Gap(5).Radius(19).Border(1, c.Theme().Border).Children(func() {
-			ui.TextArea(c.Key(v.ref.ID), &v.draft).Label("子代理消息").Placeholder("告诉这个子代理接下来做什么").
+			ui.TextArea(c.Key(v.ref.ID), &v.draft).Label(tr("子代理消息")).Placeholder(tr("告诉这个子代理接下来做什么")).
 				Height(68).FillWidth().Background(ui.Transparent).BorderWidth(0).
 				OnTextKey(func(k ui.TextKey) bool { return a.composerKey(k, conv, &v.draft) })
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
 				if conv.Running {
-					ui.PopoverMenuButton(c, "子代理操作", func(m *ui.Menu) {
+					ui.PopoverMenuButton(c, tr("子代理操作"), func(m *ui.Menu) {
 						a.menuOpen = true
-						if m.Item("停止子代理").Disabled(v.stopping).Chosen() {
+						if m.Item(tr("停止子代理")).Disabled(v.stopping).Chosen() {
 							a.stopChild()
 						}
 					})
@@ -127,7 +127,7 @@ func (a *desktop) promptChild(delivery string) {
 			return
 		}
 		if err != nil {
-			a.status = "子代理发送失败 · " + err.Error()
+			a.status = tr("子代理发送失败 · ") + err.Error()
 			return
 		}
 		v.requestID = ""
@@ -143,7 +143,7 @@ func (a *desktop) stopChild() {
 	a.call("subagents/interruptByParent", v.scope(a.focusID), nil, func(err error) {
 		if err != nil && a.child == v {
 			v.stopping = false
-			a.status = "子代理停止失败 · " + err.Error()
+			a.status = tr("子代理停止失败 · ") + err.Error()
 		}
 	})
 }
@@ -167,31 +167,31 @@ func (a *desktop) goalDetails(c *ui.Context, conv *client.Conversation) {
 	busy := a.goalBusy[conv.ID]
 	goal := conv.Goal.Goal
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(4).Children(func() {
-		ui.Text(c, "目标").Grow(1).FontWeight(650)
+		ui.Text(c, tr("目标")).Grow(1).FontWeight(650)
 		if goal == nil {
-			if ghost(c, "设置目标").Disabled(busy).Clicked() {
+			if ghost(c, tr("设置目标")).Disabled(busy).Clicked() {
 				a.goalEdit = &goalEditor{open: true, sessionID: conv.ID}
 			}
-		} else if ghost(c, "编辑").Label("编辑目标").Disabled(busy).Clicked() {
+		} else if ghost(c, tr("编辑")).Label(tr("编辑目标")).Disabled(busy).Clicked() {
 			ref := goalRef{goal.Ref.ID, goal.Ref.Revision}
 			a.goalEdit = &goalEditor{open: true, sessionID: conv.ID, ref: ref, objective: goal.Objective, rounds: strconv.Itoa(goal.MaxGoalRounds)}
 		}
 	})
 	if goal == nil {
-		small(c, "此会话尚未设置目标")
+		small(c, tr("此会话尚未设置目标"))
 		return
 	}
 	ref := goalRef{goal.Ref.ID, goal.Ref.Revision}
 	phase, color := goal.Phase, c.Theme().TextMuted
 	switch phase {
 	case "active":
-		phase, color = "进行中", workbenchColors(c).accent
+		phase, color = tr("进行中"), workbenchColors(c).accent
 	case "paused":
-		phase = "已暂停"
+		phase = tr("已暂停")
 	case "blocked":
-		phase, color = "受阻", c.Theme().Warning
+		phase, color = tr("受阻"), c.Theme().Warning
 	case "complete":
-		phase, color = "已完成", c.Theme().Success
+		phase, color = tr("已完成"), c.Theme().Success
 	}
 	ui.Column(c).FillWidth().Padding(10).Gap(6).Radius(9).
 		Background(c.Theme().Surface).Border(1, c.Theme().Border).Children(func() {
@@ -201,45 +201,45 @@ func (a *desktop) goalDetails(c *ui.Context, conv *client.Conversation) {
 		if goal.BlockedReason != nil {
 			small(c, goal.BlockedReason.Message)
 		}
-		small(c, fmt.Sprintf("继续轮数 %d / %d", conv.Goal.RoundsStarted, goal.MaxGoalRounds))
+		small(c, fmt.Sprintf(tr("继续轮数 %d / %d"), conv.Goal.RoundsStarted, goal.MaxGoalRounds))
 	})
 	ui.Row(c).Wrap().Gap(5).Children(func() {
-		if goal.Phase == "active" && ghost(c, "暂停目标").Disabled(busy).Clicked() {
+		if goal.Phase == "active" && ghost(c, tr("暂停目标")).Disabled(busy).Clicked() {
 			a.mutateGoal(conv.ID, "pause", ref, nil)
 		}
-		if (goal.Phase == "paused" || goal.Phase == "blocked") && ghost(c, "恢复目标").Disabled(busy).Clicked() {
+		if (goal.Phase == "paused" || goal.Phase == "blocked") && ghost(c, tr("恢复目标")).Disabled(busy).Clicked() {
 			a.mutateGoal(conv.ID, "resume", ref, nil)
 		}
-		if goal.Phase == "active" && ghost(c, "完成目标").Disabled(busy).Clicked() {
+		if goal.Phase == "active" && ghost(c, tr("完成目标")).Disabled(busy).Clicked() {
 			a.mutateGoal(conv.ID, "complete", ref, nil)
 		}
-		if goal.Phase == "complete" && ghost(c, "设置新目标").Disabled(busy).Clicked() {
+		if goal.Phase == "complete" && ghost(c, tr("设置新目标")).Disabled(busy).Clicked() {
 			a.goalEdit = &goalEditor{open: true, sessionID: conv.ID}
 		}
 	})
 }
 
 func (a *desktop) workChildren(c *ui.Context, conv *client.Conversation) {
-	ui.Text(c, "子代理").FontWeight(650)
+	ui.Text(c, tr("子代理")).FontWeight(650)
 	if len(conv.Children) == 0 {
-		small(c, "暂无子代理")
+		small(c, tr("暂无子代理"))
 	}
 	for _, child := range conv.Children {
-		name, mode := childName(child), "一次性"
+		name, mode := childName(child), tr("一次性")
 		if child.Mode == "continuable" {
-			mode = "可继续"
+			mode = tr("可继续")
 		}
 		state := a.activity[child.ID]
 		status, color := "", c.Theme().TextMuted
 		switch {
 		case state.running:
-			status, color = "运行中", c.Theme().Success
+			status, color = tr("运行中"), c.Theme().Success
 		case state.failure != "":
-			status, color = "失败", c.Theme().Danger
+			status, color = tr("失败"), c.Theme().Danger
 		case state.known && child.Mode == "continuable":
-			status = "空闲"
+			status = tr("空闲")
 		case state.known:
-			status = "已结束"
+			status = tr("已结束")
 		}
 		button := sidebarButton(c.Key(child.ID), name+" · "+mode).FillWidth().Padding(5, 4)
 		button.Children(func() {
@@ -275,7 +275,7 @@ func (a *desktop) mutateGoal(sessionID, method string, ref goalRef, editor *goal
 		if value := strings.TrimSpace(editor.rounds); value != "" {
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 1 {
-				editor.errorText = "最大轮数须为正整数"
+				editor.errorText = tr("最大轮数须为正整数")
 				return
 			}
 			req["maxGoalRounds"] = n
@@ -293,7 +293,7 @@ func (a *desktop) mutateGoal(sessionID, method string, ref goalRef, editor *goal
 				editor.open = false
 			}
 		} else if err != nil && a.focusID == sessionID && a.child == nil {
-			a.status = "目标操作失败 · " + err.Error()
+			a.status = tr("目标操作失败 · ") + err.Error()
 		}
 	})
 }
@@ -305,22 +305,22 @@ func (a *desktop) renderGoalEditor(c *ui.Context) {
 	}
 	ui.Modal(c, &d.open, func() {
 		ui.Column(c).Width(460).Gap(10).Children(func() {
-			title, method := "设置会话目标", "create"
+			title, method := tr("设置会话目标"), "create"
 			if d.ref.ID != "" {
-				title, method = "编辑会话目标", "edit"
+				title, method = tr("编辑会话目标"), "edit"
 			}
 			ui.Text(c, title).FontSize(19).Bold()
-			ui.TextArea(c, &d.objective).Label("目标说明").Height(96).FillWidth().AutoFocus().Disabled(d.busy)
-			small(c, "最大继续轮数")
-			ui.TextInput(c, &d.rounds).Label("最大继续轮数").Placeholder("留空使用默认值").FillWidth().Disabled(d.busy)
+			ui.TextArea(c, &d.objective).Label(tr("目标说明")).Height(96).FillWidth().AutoFocus().Disabled(d.busy)
+			small(c, tr("最大继续轮数"))
+			ui.TextInput(c, &d.rounds).Label(tr("最大继续轮数")).Placeholder(tr("留空使用默认值")).FillWidth().Disabled(d.busy)
 			if d.errorText != "" {
 				ui.Text(c, d.errorText).Selectable().TextColor(c.Theme().Danger)
 			}
 			ui.Row(c).Gap(7).Justify(ui.End).Children(func() {
-				if ui.Button(c, "取消").Disabled(d.busy).Clicked() {
+				if ui.Button(c, tr("取消")).Disabled(d.busy).Clicked() {
 					d.open = false
 				}
-				if ui.PrimaryButton(c, "保存目标").Disabled(d.busy || strings.TrimSpace(d.objective) == "").Clicked() {
+				if ui.PrimaryButton(c, tr("保存目标")).Disabled(d.busy || strings.TrimSpace(d.objective) == "").Clicked() {
 					a.mutateGoal(d.sessionID, method, d.ref, d)
 				}
 			})

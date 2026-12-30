@@ -107,7 +107,7 @@ func (l *jobLogView) apply(item client.StreamItem) {
 		if item.Err != nil {
 			l.note = item.Err.Error()
 		} else if l.loading || l.job.Status == "running" || l.job.Status == "stopping" {
-			l.note = "日志连接已中断"
+			l.note = tr("日志连接已中断")
 		}
 		l.loading, l.ended = false, true
 		return
@@ -125,7 +125,7 @@ func (l *jobLogView) apply(item client.StreamItem) {
 		var batch strings.Builder
 		for _, chunk := range frame.Chunks {
 			if chunk.GapBefore {
-				batch.WriteString("\n[… 中间有缺失输出 …]\n")
+				batch.WriteString(tr("\n[… 中间有缺失输出 …]\n"))
 			}
 			batch.WriteString(chunk.Text)
 		}
@@ -146,15 +146,15 @@ func (l *jobLogView) apply(item client.StreamItem) {
 func jobStatus(status string) string {
 	switch status {
 	case "running":
-		return "运行中"
+		return tr("运行中")
 	case "stopping":
-		return "正在停止"
+		return tr("正在停止")
 	case "completed":
-		return "已完成"
+		return tr("已完成")
 	case "failed":
-		return "失败"
+		return tr("失败")
 	case "killed":
-		return "已停止"
+		return tr("已停止")
 	default:
 		return status
 	}
@@ -164,9 +164,9 @@ func (a *desktop) renderJobs(c *ui.Context, sessionID string) {
 	if !a.store.Transport().Has("job/follow") {
 		return
 	}
-	ui.Text(c, "后台任务").FontWeight(650)
+	ui.Text(c, tr("后台任务")).FontWeight(650)
 	if len(a.store.Jobs) == 0 && a.jobLog == nil {
-		small(c, "当前会话暂无后台任务")
+		small(c, tr("当前会话暂无后台任务"))
 	}
 	for _, job := range a.store.Jobs {
 		ui.Column(c.Key(job.ID)).FillWidth().Gap(5).Children(func() {
@@ -208,7 +208,7 @@ func (a *desktop) renderJobs(c *ui.Context, sessionID string) {
 				return
 			}
 		}
-		if ghost(c, "▾ "+log.job.Label+" · 关闭日志").FillWidth().Clicked() {
+		if ghost(c, "▾ "+log.job.Label+tr(" · 关闭日志")).FillWidth().Clicked() {
 			a.closeJobLog()
 		} else {
 			a.renderJobLog(c, log, "")
@@ -225,13 +225,13 @@ func (a *desktop) renderJobLog(c *ui.Context, l *jobLogView, rosterStatus string
 		small(c, l.job.Detail)
 	}
 	if l.clipped {
-		small(c, "显示保留的日志末尾")
+		small(c, tr("显示保留的日志末尾"))
 	}
 	switch {
 	case l.loading:
-		small(c, "正在加载任务日志…")
+		small(c, tr("正在加载任务日志…"))
 	case l.text == "":
-		small(c, "暂无输出")
+		small(c, tr("暂无输出"))
 	default:
 		ui.Scroll(c).Height(200).FillWidth().Children(func() {
 			ui.Text(c, l.text).Selectable().FillWidth().Font("Consolas").FontSize(12)
@@ -241,7 +241,7 @@ func (a *desktop) renderJobLog(c *ui.Context, l *jobLogView, rosterStatus string
 		ui.Text(c, l.note).Selectable().TextColor(c.Theme().Danger)
 	}
 	ui.Row(c).Gap(6).Wrap().Children(func() {
-		if l.ended && l.note != "" && rosterStatus != "" && ui.Button(c, "重连日志").Clicked() {
+		if l.ended && l.note != "" && rosterStatus != "" && ui.Button(c, tr("重连日志")).Clicked() {
 			for _, job := range a.store.Jobs {
 				if job.ID == l.job.ID {
 					a.openJobLog(l.sessionID, job)
@@ -249,14 +249,14 @@ func (a *desktop) renderJobLog(c *ui.Context, l *jobLogView, rosterStatus string
 				}
 			}
 		}
-		if rosterStatus == "running" && ui.Button(c, "停止任务").Disabled(l.stopping).Clicked() {
+		if rosterStatus == "running" && ui.Button(c, tr("停止任务")).Disabled(l.stopping).Clicked() {
 			l.stopping = true
 			l.note = ""
 			var res struct{ Outcome string }
 			a.call("job/kill", map[string]string{"sessionId": l.sessionID, "jobId": l.job.ID}, &res, func(err error) {
 				if err != nil {
 					l.stopping = false
-					l.note = fmt.Sprintf("停止任务失败 · %v", err)
+					l.note = fmt.Sprintf(tr("停止任务失败 · %v"), err)
 				}
 			})
 		}

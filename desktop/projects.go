@@ -89,20 +89,20 @@ func (a *desktop) projectMenu(m *ui.Menu, group *projectGroup) {
 	a.menuOpen = true
 	w := group.project
 	pref := a.projectPrefs[pathKey(w.Path)]
-	pin := "置顶"
+	pin := tr("置顶")
 	if pref.Pinned {
-		pin = "取消置顶"
+		pin = tr("取消置顶")
 	}
 	if m.Item(pin).Chosen() {
 		pref.Pinned = !pref.Pinned
 		a.saveProjectPreference(w.Path, pref)
 		a.writeWorkbench()
 	}
-	if m.Item("编辑项目").Chosen() {
+	if m.Item(tr("编辑项目")).Chosen() {
 		a.showProjectDialog(editProject, w, nil)
 	}
 	m.Separator()
-	if m.Item("在资源管理器打开").Chosen() {
+	if m.Item(tr("在资源管理器打开")).Chosen() {
 		a.openProjectDirectory(w.Path)
 	}
 	ids := make([]string, 0, len(group.sessions))
@@ -111,10 +111,10 @@ func (a *desktop) projectMenu(m *ui.Menu, group *projectGroup) {
 			ids = append(ids, s.SessionID)
 		}
 	}
-	if m.Item("归档聊天").Disabled(len(ids) == 0).Chosen() {
+	if m.Item(tr("归档聊天")).Disabled(len(ids) == 0).Chosen() {
 		a.showProjectDialog(archiveProject, w, ids)
 	}
-	if m.Item("移除项目").Danger().Chosen() {
+	if m.Item(tr("移除项目")).Danger().Chosen() {
 		a.showProjectDialog(removeProject, w, nil)
 	}
 }
@@ -123,7 +123,7 @@ func (a *desktop) openProjectDirectory(path string) {
 	go func() {
 		info, err := os.Stat(path)
 		if err == nil && !info.IsDir() {
-			err = fmt.Errorf("路径已不是文件夹：%s", path)
+			err = fmt.Errorf(tr("路径已不是文件夹：%s"), path)
 		}
 		a.win.Update(func() {
 			if a.closed {
@@ -153,9 +153,9 @@ func (a *desktop) renderProjectDialog(c *ui.Context) {
 	ui.Modal(c, &d.open, func() {
 		ui.Column(c).Width(435).MaxWidth(435).Gap(13).Children(func() {
 			if d.action == projectDirectoryError {
-				ui.Text(c, "无法打开项目目录").FontSize(19).Bold()
+				ui.Text(c, tr("无法打开项目目录")).FontSize(19).Bold()
 				ui.Text(c, d.note).Selectable()
-				if ui.Button(c, "关闭").Clicked() {
+				if ui.Button(c, tr("关闭")).Clicked() {
 					d.open = false
 				}
 				return
@@ -164,20 +164,20 @@ func (a *desktop) renderProjectDialog(c *ui.Context) {
 			case editProject:
 				a.renderProjectEdit(c, d)
 			case removeProject:
-				a.renderProjectConfirmation(c, d, "移除项目", "从侧栏移除「"+a.projectLabel(d.project.Path)+"」。重新打开文件夹可找回会话。", "确认移除", a.removeProject)
+				a.renderProjectConfirmation(c, d, tr("移除项目"), tr("从侧栏移除「")+a.projectLabel(d.project.Path)+tr("」。重新打开文件夹可找回会话。"), tr("确认移除"), a.removeProject)
 			case archiveProject:
-				a.renderProjectConfirmation(c, d, "归档聊天",
-					fmt.Sprintf("归档「%s」中的 %d 条聊天。运行中或仍有待处理任务的会话会保留。", a.projectLabel(d.project.Path), len(d.sessionIDs)),
-					"确认归档", a.archiveProjectChats)
+				a.renderProjectConfirmation(c, d, tr("归档聊天"),
+					fmt.Sprintf(tr("归档「%s」中的 %d 条聊天。运行中或仍有待处理任务的会话会保留。"), a.projectLabel(d.project.Path), len(d.sessionIDs)),
+					tr("确认归档"), a.archiveProjectChats)
 			}
 		})
 	})
 }
 
 func (a *desktop) renderProjectEdit(c *ui.Context, d *projectDialog) {
-	ui.Text(c, "编辑项目").FontSize(20).FontWeight(650)
-	input := ui.TextInput(c, &d.name).Label("项目名称").Placeholder("项目名称").FillWidth().AutoFocus().Disabled(d.busy)
-	small(c, "源文件夹")
+	ui.Text(c, tr("编辑项目")).FontSize(20).FontWeight(650)
+	input := ui.TextInput(c, &d.name).Label(tr("项目名称")).Placeholder(tr("项目名称")).FillWidth().AutoFocus().Disabled(d.busy)
+	small(c, tr("源文件夹"))
 	ui.Row(c).Gap(8).Padding(10).AlignItems(ui.Center).Radius(8).Background(c.Theme().Surface).Children(func() {
 		sidebarIcon(c, folderIcon)
 		ui.Text(c, d.project.Path).Selectable().Grow(1).MinWidth(0)
@@ -186,15 +186,15 @@ func (a *desktop) renderProjectEdit(c *ui.Context, d *projectDialog) {
 		ui.Text(c, d.note).TextColor(c.Theme().Danger)
 	}
 	ui.Row(c).Gap(7).AlignItems(ui.Center).Children(func() {
-		if ghost(c, "移除本地项目").TextColor(c.Theme().Danger).Disabled(d.busy).Clicked() {
+		if ghost(c, tr("移除本地项目")).TextColor(c.Theme().Danger).Disabled(d.busy).Clicked() {
 			a.showProjectDialog(removeProject, d.project, nil)
 		}
 		ui.Spacer(c)
-		if ui.Button(c, "取消").Disabled(d.busy).Clicked() {
+		if ui.Button(c, tr("取消")).Disabled(d.busy).Clicked() {
 			d.open = false
 		}
 		canSave := !d.busy && strings.TrimSpace(d.name) != ""
-		if pressed := ui.PrimaryButton(c, "保存项目").Disabled(!canSave).Clicked(); canSave && (pressed || input.Submitted()) {
+		if pressed := ui.PrimaryButton(c, tr("保存项目")).Disabled(!canSave).Clicked(); canSave && (pressed || input.Submitted()) {
 			a.renameProject(d)
 		}
 	})
@@ -207,7 +207,7 @@ func (a *desktop) renderProjectConfirmation(c *ui.Context, d *projectDialog, hea
 		ui.Text(c, d.note).TextColor(c.Theme().Danger)
 	}
 	ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
-		if ui.Button(c, "取消").Disabled(d.busy).Clicked() {
+		if ui.Button(c, tr("取消")).Disabled(d.busy).Clicked() {
 			d.open = false
 		}
 		if ui.PrimaryButton(c, action).Disabled(d.busy).Clicked() {
@@ -327,7 +327,7 @@ func (a *desktop) archiveProjectChats(d *projectDialog) {
 				d.open = false
 				return
 			}
-			d.note = fmt.Sprintf("已归档 %d 条，保留 %d 条。其中 %d 条仍在运行或有待处理工作。", len(ids)-len(failed), len(failed), active)
+			d.note = fmt.Sprintf(tr("已归档 %d 条，保留 %d 条。其中 %d 条仍在运行或有待处理工作。"), len(ids)-len(failed), len(failed), active)
 			if firstErr != nil {
 				d.note += " " + firstErr.Error()
 			}

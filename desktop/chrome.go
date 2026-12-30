@@ -59,7 +59,7 @@ func desktopIconButton(c *ui.Context, icon *ui.SVG, label string, w, h float32) 
 func resizeDivider(c *ui.Context, width *float32, low, high float32, right bool) {
 	t := c.Theme()
 	handle := ui.Box(c).Width(desktopDividerWidth).Shrink(0).FillHeight().Cursor(ui.CursorResizeEW).
-		Focusable().Label("调整面板宽度")
+		Focusable().Label(tr("调整面板宽度"))
 	if handle.Hovered() || handle.Focused() {
 		handle.Background(t.Selection)
 	}
@@ -80,34 +80,34 @@ func resizeDivider(c *ui.Context, width *float32, low, high float32, right bool)
 
 func (a *desktop) titlebar(c *ui.Context) {
 	ui.Row(c).Height(40).FillWidth().Shrink(0).AlignItems(ui.Center).Children(func() {
-		label := "显示项目侧栏"
+		label := tr("显示项目侧栏")
 		if a.sidebar {
-			label = "隐藏项目侧栏"
+			label = tr("隐藏项目侧栏")
 		}
 		if desktopIconButton(c, sidebarIconSVG, label, 38, 32).Tooltip(label + "  Ctrl+B").Clicked() {
 			a.toggleSidebar()
 		}
 		ui.Toolbar(c, func() {
 			for _, name := range []string{"文件", "编辑", "视图", "工具", "帮助"} {
-				button := ghost(c.Key(name), name).Label(name + "菜单").Height(30).PaddingX(9).FontSize(13)
+				button := ghost(c.Key(name), tr(name)).Label(tr(name) + tr("菜单")).Height(30).PaddingX(9).FontSize(13)
 				if name == "工具" {
 					button.KeepFocus()
 				}
 				button.PopoverMenuButton(func(m *ui.Menu) { a.windowMenu(m, name) })
 			}
-		}).Label("GoHarness 主菜单").Padding(0).Gap(0)
+		}).Label(tr("GoHarness 主菜单")).Padding(0).Gap(0)
 		ui.Box(c).Grow(1).FillHeight().DragWindow()
-		if desktopIconButton(c, minimizeIcon, "最小化", 46, 40).Clicked() {
+		if desktopIconButton(c, minimizeIcon, tr("最小化"), 46, 40).Clicked() {
 			a.win.Minimize()
 		}
-		icon, label := maximizeIcon, "最大化"
+		icon, label := maximizeIcon, tr("最大化")
 		if a.win != nil && a.win.IsMaximized() {
-			icon, label = restoreIcon, "还原窗口"
+			icon, label = restoreIcon, tr("还原窗口")
 		}
 		if desktopIconButton(c, icon, label, 46, 40).Clicked() {
 			a.win.ToggleMaximize()
 		}
-		closeButton := desktopIconButton(c, closeIcon, "关闭窗口", 46, 40).Radius(0).KeepFocus()
+		closeButton := desktopIconButton(c, closeIcon, tr("关闭窗口"), 46, 40).Radius(0).KeepFocus()
 		if closeButton.Hovered() {
 			closeButton.Background(ui.Hex("#e81123")).TextColor(ui.Hex("#ffffff"))
 		}
@@ -126,49 +126,49 @@ func (a *desktop) windowMenu(m *ui.Menu, name string) {
 	conv := a.conversation()
 	switch name {
 	case "文件":
-		if m.Item("新建会话").Shortcut(ui.Ctrl, ui.KeyN).Disabled(a.store == nil || a.creating).Chosen() {
+		if m.Item(tr("新建会话")).Shortcut(ui.Ctrl, ui.KeyN).Disabled(a.store == nil || a.creating).Chosen() {
 			a.newChat()
 		}
-		if m.Item("打开项目文件夹…").Disabled(a.store == nil || a.creating).Chosen() {
+		if m.Item(tr("打开项目文件夹…")).Disabled(a.store == nil || a.creating).Chosen() {
 			a.pickFolder()
 		}
 		m.Separator()
 		if conv != nil && conv.Header.ID != "" && a.child == nil {
 			a.sessionMenu(m, conv.ID, conv.Title, conv.Running)
 		} else {
-			m.Item("重命名").Disabled(true)
-			m.Item("归档").Disabled(true)
+			m.Item(tr("重命名")).Disabled(true)
+			m.Item(tr("归档")).Disabled(true)
 		}
 		m.Separator()
-		if m.Item("关闭窗口").Chosen() {
+		if m.Item(tr("关闭窗口")).Chosen() {
 			a.win.Close()
 		}
-		if m.Item("退出 GoHarness").Chosen() {
+		if m.Item(tr("退出 GoHarness")).Chosen() {
 			mygo.App.Quit()
 		}
 	case "编辑":
 		m.EditItems()
 		m.Separator()
-		if m.Item("搜索会话").Shortcut(ui.Ctrl, ui.KeyF).Chosen() {
+		if m.Item(tr("搜索会话")).Shortcut(ui.Ctrl, ui.KeyF).Chosen() {
 			a.openSearch()
 		}
 	case "视图":
-		sidebarLabel, inspectorLabel, maximizeLabel := "显示项目侧栏", "打开检查区", "最大化"
+		sidebarLabel, inspectorLabel, maximizeLabel := tr("显示项目侧栏"), tr("打开检查区"), tr("最大化")
 		if a.sidebar {
-			sidebarLabel = "隐藏项目侧栏"
+			sidebarLabel = tr("隐藏项目侧栏")
 		}
 		if a.inspector {
-			inspectorLabel = "收起检查区"
+			inspectorLabel = tr("收起检查区")
 		}
 		if a.win.IsMaximized() {
-			maximizeLabel = "还原窗口"
+			maximizeLabel = tr("还原窗口")
 		}
 		if m.Item(sidebarLabel).Shortcut(ui.Ctrl, ui.KeyB).Chosen() {
 			a.toggleSidebar()
 		}
-		terminalLabel := "显示终端"
+		terminalLabel := tr("显示终端")
 		if a.inspector && a.activeInspectorTab() == inspectorShell {
-			terminalLabel = "隐藏终端"
+			terminalLabel = tr("隐藏终端")
 		}
 		if m.Item(terminalLabel).Shortcut(ui.Ctrl, ui.KeyBackquote).Disabled(!a.canToggleTerminal()).Chosen() {
 			a.toggleTerminal()
@@ -180,10 +180,10 @@ func (a *desktop) windowMenu(m *ui.Menu, name string) {
 			a.win.ToggleMaximize()
 		}
 	case "工具":
-		if m.Item("全局调度").Disabled(!a.hasCapability("schedule/catalog")).Chosen() {
+		if m.Item(tr("全局调度")).Disabled(!a.hasCapability("schedule/catalog")).Chosen() {
 			a.openSchedules("")
 		}
-		if m.Item("系统设置").Shortcut(ui.Ctrl, ui.KeyComma).Disabled(a.store == nil).Chosen() {
+		if m.Item(tr("系统设置")).Shortcut(ui.Ctrl, ui.KeyComma).Disabled(a.store == nil).Chosen() {
 			a.openSystemSettings()
 			// A menu selection and the next build pass can share a frame.
 			// Let MyGo restore the menu opener before the modal captures it.
@@ -192,10 +192,10 @@ func (a *desktop) windowMenu(m *ui.Menu, name string) {
 			a.win.Update(func() { p.waitForMenu = false })
 		}
 	case "帮助":
-		if m.Item("快捷键").Chosen() {
+		if m.Item(tr("快捷键")).Chosen() {
 			a.shortcuts = true
 		}
-		if m.Item("关于 GoHarness").Chosen() {
+		if m.Item(tr("关于 GoHarness")).Chosen() {
 			a.about = true
 		}
 	}
@@ -205,18 +205,18 @@ func (a *desktop) renderHelp(c *ui.Context) {
 	if a.shortcuts {
 		ui.Modal(c, &a.shortcuts, func() {
 			ui.Column(c).Gap(10).Children(func() {
-				ui.Text(c, "快捷键").Bold()
-				ui.Text(c, "Ctrl+N   新建会话")
-				ui.Text(c, "Ctrl+B   显示或隐藏项目侧栏")
-				ui.Text(c, "Ctrl+,   系统设置")
-				ui.Text(c, "Ctrl+`   显示或隐藏终端（主会话）")
-				small(c, "终端聚焦时仅保留终端切换，其他组合键交给终端")
-				ui.Text(c, "Enter   发送，运行时插入当前回合")
-				ui.Text(c, "Ctrl+Enter   运行时排到下一回合")
-				ui.Text(c, "Shift+Enter   换行")
-				ui.Text(c, "Ctrl+F   搜索会话")
-				ui.Text(c, "Ctrl+Shift+F   查找正文")
-				if ui.Button(c, "关闭").Clicked() {
+				ui.Text(c, tr("快捷键")).Bold()
+				ui.Text(c, tr("Ctrl+N   新建会话"))
+				ui.Text(c, tr("Ctrl+B   显示或隐藏项目侧栏"))
+				ui.Text(c, tr("Ctrl+,   系统设置"))
+				ui.Text(c, tr("Ctrl+`   显示或隐藏终端（主会话）"))
+				small(c, tr("终端聚焦时仅保留终端切换，其他组合键交给终端"))
+				ui.Text(c, tr("Enter   发送，运行时插入当前回合"))
+				ui.Text(c, tr("Ctrl+Enter   运行时排到下一回合"))
+				ui.Text(c, tr("Shift+Enter   换行"))
+				ui.Text(c, tr("Ctrl+F   搜索会话"))
+				ui.Text(c, tr("Ctrl+Shift+F   查找正文"))
+				if ui.Button(c, tr("关闭")).Clicked() {
 					a.shortcuts = false
 				}
 			})
@@ -226,8 +226,8 @@ func (a *desktop) renderHelp(c *ui.Context) {
 		ui.Modal(c, &a.about, func() {
 			ui.Column(c).Gap(10).Children(func() {
 				ui.Text(c, "GoHarness").FontSize(22).Bold()
-				ui.Text(c, "原生桌面工作台 · MyGo / Cordis / Typert")
-				if ui.Button(c, "关闭").Clicked() {
+				ui.Text(c, tr("原生桌面工作台 · MyGo / Cordis / Typert"))
+				if ui.Button(c, tr("关闭")).Clicked() {
 					a.about = false
 				}
 			})
@@ -245,12 +245,12 @@ func (a *desktop) sessionBusy(id string, running bool) bool {
 
 func (a *desktop) sessionMenu(m *ui.Menu, id, title string, running bool) {
 	a.menuOpen = true
-	if m.Item("重命名").Disabled(!a.hasCapability("session.rename")).Chosen() {
+	if m.Item(tr("重命名")).Disabled(!a.hasCapability("session.rename")).Chosen() {
 		a.renaming, a.titleEdit, a.renameOpen = id, title, true
 	}
-	label, method := "归档", "workspace.archiveSession"
+	label, method := tr("归档"), "workspace.archiveSession"
 	if slices.Contains(a.projects.Archived, id) {
-		label, method = "恢复归档", "workspace.unarchiveSession"
+		label, method = tr("恢复归档"), "workspace.unarchiveSession"
 	}
 	if m.Item(label).Disabled(!a.hasCapability(method) || a.sessionBusy(id, running)).Chosen() {
 		a.archiveSession(id, running)
@@ -263,13 +263,13 @@ func (a *desktop) renderRename(c *ui.Context) {
 	}
 	ui.Modal(c, &a.renameOpen, func() {
 		ui.Column(c).Width(360).Gap(10).Children(func() {
-			ui.Text(c, "重命名会话").FontWeight(650)
-			field := ui.TextInput(c, &a.titleEdit).Label("会话标题").FillWidth().AutoFocus()
+			ui.Text(c, tr("重命名会话")).FontWeight(650)
+			field := ui.TextInput(c, &a.titleEdit).Label(tr("会话标题")).FillWidth().AutoFocus()
 			ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
-				if ui.Button(c, "取消").Clicked() {
+				if ui.Button(c, tr("取消")).Clicked() {
 					a.renameOpen = false
 				}
-				if ui.PrimaryButton(c, "保存标题").Disabled(strings.TrimSpace(a.titleEdit) == "").Clicked() || field.Submitted() {
+				if ui.PrimaryButton(c, tr("保存标题")).Disabled(strings.TrimSpace(a.titleEdit) == "").Clicked() || field.Submitted() {
 					a.renameSession()
 				}
 			})
@@ -298,13 +298,13 @@ func (a *desktop) sendComposer(conv *client.Conversation, queue bool) {
 }
 
 func (a *desktop) composerAction(c *ui.Context, conv *client.Conversation, hasDraft, sending, stopping bool, stop func()) bool {
-	icon, label, hint := sendIcon, "发送", "Enter 发送 · Shift+Enter 换行"
+	icon, label, hint := sendIcon, tr("发送"), tr("Enter 发送 · Shift+Enter 换行")
 	stops := conv.Running && !hasDraft
 	disabled := sending || stopping || (!hasDraft && !stops)
 	if stops {
-		icon, label, hint = stopIcon, "停止回合", "停止当前回合"
+		icon, label, hint = stopIcon, tr("停止回合"), tr("停止当前回合")
 	} else if conv.Running {
-		hint = "Enter 发送到当前回合 · Ctrl+Enter 排到下一回合"
+		hint = tr("Enter 发送到当前回合 · Ctrl+Enter 排到下一回合")
 	}
 	button := desktopIconButton(c, icon, label, 33, 33).Tooltip(hint).Radius(11).Disabled(disabled)
 	if !disabled {
