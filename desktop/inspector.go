@@ -10,6 +10,14 @@ const (
 	inspectorShell   inspectorTab = "终端"
 )
 
+func (tab inspectorTab) label() string {
+	// English distinguishes the Files pane from the File menu.
+	if tab == inspectorFiles && useEnglish.Load() {
+		return "Files"
+	}
+	return tr(string(tab))
+}
+
 func (a *desktop) activeInspectorTab() inspectorTab {
 	if a.inspectorTab == "" {
 		return inspectorFiles
@@ -68,7 +76,7 @@ func (a *desktop) renderInspector(c *ui.Context, maxWidth float32, resizable boo
 			ui.Row(c).Role(ui.RoleTabList).Label(tr("检查区页签")).AlignItems(ui.Center).Gap(1).Children(func() {
 				for _, tab := range []inspectorTab{inspectorFiles, inspectorChanges, inspectorShell} {
 					active := tab == a.activeInspectorTab()
-					b := ghost(c.Key(tab), tr(string(tab))).Role(ui.RoleTab).AccessSelected(active).
+					b := ghost(c.Key(tab), tab.label()).Role(ui.RoleTab).AccessSelected(active).
 						FontSize(13).Height(30).PaddingX(8).Disabled(!a.canUseInspectorTab(tab))
 					if tab == inspectorShell {
 						b.Tooltip(tr("终端  Ctrl+`"))

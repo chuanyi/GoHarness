@@ -413,6 +413,7 @@ func (a *desktop) readFile(id string, p *filePreview, check bool) {
 		switch {
 		case directory:
 			err = t.Call("workspaceFiles.list", req, &listing)
+			sortDirectory(listing.Entries)
 		case imageMedia(path) != "":
 			img, err = loadPreviewImage(t, req, &digest)
 		default:
@@ -506,13 +507,13 @@ func (a *desktop) filePanel(c *ui.Context, p *filePreview) {
 	ui.Column(c).Grow(1).MinHeight(0).FillWidth().Padding(10).Gap(8).Children(func() {
 		ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
 			if p.directory {
-				ui.Icon(c, folderIcon).Size(15, 15).Shrink(0).TextColor(c.Theme().TextMuted)
+				ui.Image(c, directoryIcon).Size(18, 18).Shrink(0)
 				title := p.path
 				if title == "." {
 					title = a.projectTitle(a.focusPath)
 				}
-				ui.Text(c, title).Label(p.title).Grow(1).MinWidth(0).MaxLines(1).Ellipsis("…").Tooltip(p.path).FontWeight(650)
-				if p.path != "." && ghost(c, tr("上一级")).Clicked() {
+				ui.Text(c, title).Label(p.title).Grow(1).MinWidth(0).MaxLines(1).TruncateMiddle().Tooltip(p.path).FontWeight(650)
+				if p.path != "." && desktopIconButton(c, upDirectoryIcon, tr("上一级"), 24, 24).Clicked() {
 					a.returnToDirectory(p)
 				}
 				return
@@ -559,22 +560,7 @@ func (a *desktop) filePanel(c *ui.Context, p *filePreview) {
 		if p.directory {
 			ui.List(c, &p.scroll, len(p.entries), func(i int) {
 				row := p.entries[i]
-				label := row.Name
-				if row.Type == "directory" {
-					label += "/"
-				}
-				button := sidebarButton(c.Key(row.Name), label).FillWidth().Radius(0).
-					BorderWidth(0, 0, 1, 0).BorderColor(c.Theme().Border).
-					Disabled(row.Type != "directory" && row.Type != "file")
-				button.Children(func() {
-					icon := fileIcon
-					if row.Type == "directory" {
-						icon = folderIcon
-					}
-					sidebarIcon(c, icon)
-					ui.Text(c, row.Name).Grow(1).MinWidth(0).MaxLines(1).Ellipsis("…").Tooltip(label)
-				})
-				if button.Clicked() {
+				if directoryButton(c.Key(row.Name), row) {
 					a.showFile(a.focusID, filepath.Join(p.path, row.Name), row.Type == "directory")
 				}
 			}).Grow(1)
