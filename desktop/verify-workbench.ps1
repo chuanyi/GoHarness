@@ -150,6 +150,12 @@ function Test-DesktopUX {
         & $AutomationExe screenshot (Join-Path $output "$name.png") | Out-Null
         if ($LASTEXITCODE) { throw "Screenshot failed: $name" }
     }
+    function Get-SettingsToolbarPosition([string]$tab) {
+        # Wait for the requested page, not just its navigation button.
+        $null = UI ('\[text\] "' + [regex]::Escape($tab) + '"')
+        $refresh = UI '\[button\] "(刷新设置|Refresh settings)"[^\r\n]*bounds=([\d.-]+,[\d.-]+),' -Full
+        return $refresh.Groups[2].Value
+    }
     $docs = (New-Item -ItemType Directory (Join-Path $projectA 'docs')).FullName
     foreach ($file in 'main.go','README.md','build.ps1','config.yml','笔记.txt','A-long-file-name-with-multiple-sections-and-an-extension.md') {
         Set-Content (Join-Path $projectA $file) 'test'
@@ -168,14 +174,17 @@ function Test-DesktopUX {
     Select-Control '系统设置|Settings'
     Select-Control '界面语言|Language'
     Select-Control '简体中文'
+    $toolbar = Get-SettingsToolbarPosition '模型'
     foreach ($tab in '模型','凭证','MCP','插件') {
         Select-Control $tab
+        if ((Get-SettingsToolbarPosition $tab) -ne $toolbar) { throw "Settings toolbar moved: $tab" }
         Save-View "zh-$tab"
     }
     Select-Control '界面语言'
     Select-Control 'English'
     foreach ($tab in 'Models','Credentials','MCP','Plugins') {
         Select-Control $tab
+        if ((Get-SettingsToolbarPosition $tab) -ne $toolbar) { throw "Settings toolbar moved: $tab" }
         Save-View "en-$tab"
     }
     Select-Control 'Close settings'
