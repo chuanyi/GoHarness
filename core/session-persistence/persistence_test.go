@@ -334,6 +334,12 @@ func TestFlushPluginEndToEnd(t *testing.T) {
 	if err = fiber.Wait(); err != nil {
 		t.Fatalf("persistence apply: %v", err)
 	}
+	// Join the background flusher before TempDir removes its files.
+	t.Cleanup(func() {
+		if err := fiber.Dispose(); err != nil {
+			t.Errorf("dispose persistence: %v", err)
+		}
+	})
 
 	store, _ := cordis.GetAs[*session.Store](ctx, "sessions")
 	sess := store.Prepare("sess_1", session.PrepareOptions{})
